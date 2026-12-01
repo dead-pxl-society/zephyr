@@ -23,10 +23,10 @@ import {
 	type ReceiveDialogHandle,
 } from "@/components/main/receive-dialog";
 import {
-	ShareDialog,
-	type ShareDialogHandle,
+	ShareDrawer,
+	type ShareDrawerHandle,
 	type ShareState,
-} from "@/components/main/share-dialog";
+} from "@/components/main/share-drawer";
 import { Sidebar, SidebarItem, SidebarTitle } from "@/components/main/sidebar";
 import { CrtSplash } from "@/components/onboarding/crt-splash";
 import { DeviceRequestDrawer } from "@/components/onboarding/device-request-drawer";
@@ -40,7 +40,7 @@ import { useWindowDragDrop } from "@/lib/hooks/use-window-drag-drop";
 import {
 	addContactDrawerAtom,
 	receiveDialogAtom,
-	shareDialogAtom,
+	shareDrawerAtom,
 } from "@/lib/store/jotai";
 import type { Parcel } from "@/lib/store/parcels";
 import { useUser } from "@/lib/store/user";
@@ -75,14 +75,14 @@ export const App = () => {
 	const { pathname } = useLocation();
 	const navigate = useNavigate();
 
-	const [shareDialogData, setShareDialogData] = useAtom(shareDialogAtom);
+	const [shareDrawerData, setShareDrawerData] = useAtom(shareDrawerAtom);
 
 	const didSetListeners = useRef(false);
 	const unlistenForNavigate = useRef<UnlistenFn>(null);
 	const pathnameRef = useRef(pathname);
 	pathnameRef.current = pathname;
 
-	const shareDialogRef = useRef<ShareDialogHandle>(null);
+	const shareDrawerRef = useRef<ShareDrawerHandle>(null);
 
 	const exitSettings = useExitSettings();
 	const { ready, onboardingPending } = useOnboardingGate();
@@ -97,7 +97,7 @@ export const App = () => {
 	const importFiles = async (files: string[]) => {
 		try {
 			const parcel = await invoke<Parcel>("import", { files });
-			setShareDialogData({ visible: true, data: { importingParcel: parcel } });
+			setShareDrawerData({ visible: true, data: { importingParcel: parcel } });
 		} catch (exception) {
 			toastError(exception, "errors:import_failed");
 		}
@@ -162,18 +162,18 @@ export const App = () => {
 	}, [pathname, navigate]);
 
 	useEffect(() => {
-		if (shareDialogRef.current && shareDialogData.visible) {
+		if (shareDrawerRef.current && shareDrawerData.visible) {
 			let shareState: ShareState =
-				shareDialogData.data?.parcel && !shareDialogData.data?.peer
+				shareDrawerData.data?.parcel && !shareDrawerData.data?.peer
 					? "share"
 					: "select";
 
-			if (shareDialogData.data?.importingParcel) shareState = "import";
+			if (shareDrawerData.data?.importingParcel) shareState = "import";
 
-			shareDialogRef.current.setShareState(shareState);
-			shareDialogRef.current.present();
+			shareDrawerRef.current.setShareState(shareState);
+			shareDrawerRef.current.present();
 		}
-	}, [shareDialogData]);
+	}, [shareDrawerData]);
 
 	useEffect(() => {
 		if (!didSetListeners.current) {
@@ -228,7 +228,7 @@ export const App = () => {
 					</Route>
 				</Routes>
 			)}
-			<ShareDialog ref={shareDialogRef} {...(shareDialogData.data ?? {})} />
+			<ShareDrawer ref={shareDrawerRef} {...(shareDrawerData.data ?? {})} />
 			{showSplash && (
 				<CrtSplash
 					onExitStart={() => setSplashPhase("exiting")}

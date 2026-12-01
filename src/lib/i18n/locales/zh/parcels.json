@@ -17,6 +17,5 @@
 
 	"sr_send_parcel": "发送包裹",
 
-	"storage_parcels_description": "关闭应用时包裹会自动清理。使用此选项可手动删除。",
-	"recent_parcels": "最近的包裹"
+	"storage_parcels_description": "关闭应用时包裹会自动清理。使用此选项可手动删除。"
 }

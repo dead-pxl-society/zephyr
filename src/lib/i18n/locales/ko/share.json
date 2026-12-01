@@ -48,5 +48,8 @@
 	"shortcut_reject_description": "앱을 열지 않고 가장 최근 공유 요청을 거절합니다",
 
 	"import_failed_title": "파일을 준비하지 못했습니다",
-	"import_failed_description": "Esc를 눌러 다시 시도하세요"
+	"import_failed_description": "Esc를 눌러 다시 시도하세요",
+
+	"empty_select_title": "아직 공유할 항목이 없습니다",
+	"empty_select_description": "{{action}}을(를) 클릭하여 기기에서 파일을 선택하세요."
 }

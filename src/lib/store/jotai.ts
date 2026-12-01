@@ -1,10 +1,10 @@
 import { atom } from "jotai";
 import type { ReceiveDialogProps } from "@/components/main/receive-dialog";
-import type { ShareDialogProps } from "@/type";
+import type { ShareDrawerProps } from "@/type";
 
-interface ShareDialogAtom {
+interface ShareDrawerAtom {
 	visible: boolean;
-	data?: ShareDialogProps;
+	data?: ShareDrawerProps;
 }
 
 interface ReceiveDialogAtom {
@@ -12,7 +12,7 @@ interface ReceiveDialogAtom {
 	data?: ReceiveDialogProps;
 }
 
-export const shareDialogAtom = atom<ShareDialogAtom>({ visible: false });
+export const shareDrawerAtom = atom<ShareDrawerAtom>({ visible: false });
 
 export const receiveDialogAtom = atom<ReceiveDialogAtom>({ visible: false });
 

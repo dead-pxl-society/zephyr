@@ -19,6 +19,5 @@
 
 	"sr_send_parcel": "Paket senden",
 
-	"storage_parcels_description": "Pakete werden automatisch aufgeräumt, wenn du die App schließt. Mit dieser Option löschst du sie manuell.",
-	"recent_parcels": "Zuletzt genutzte Pakete"
+	"storage_parcels_description": "Pakete werden automatisch aufgeräumt, wenn du die App schließt. Mit dieser Option löschst du sie manuell."
 }

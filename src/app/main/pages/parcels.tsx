@@ -10,13 +10,13 @@ import {
 } from "@/components/main/files-dialog";
 import { createColumns } from "@/components/main/parcel-columns";
 import { DataTable } from "@/components/main/table";
-import { shareDialogAtom } from "@/lib/store/jotai";
+import { shareDrawerAtom } from "@/lib/store/jotai";
 import { type Parcel, useParcels } from "@/lib/store/parcels";
 
 export const ParcelPage = () => {
 	const [selectedParcel, setSelectedParcel] = useState<Parcel | null>(null);
 
-	const setShareDialogData = useSetAtom(shareDialogAtom);
+	const setShareDrawerData = useSetAtom(shareDrawerAtom);
 
 	const parcels = useParcels();
 	const filesDialogRef = useRef<FilesDialogHandle>(null);
@@ -24,7 +24,7 @@ export const ParcelPage = () => {
 	const { t } = useTranslation(["common", "parcels"]);
 
 	const onShare = (parcel: Parcel) => {
-		setShareDialogData({ visible: true, data: { parcel } });
+		setShareDrawerData({ visible: true, data: { parcel } });
 	};
 
 	const onDisplayFiles = (parcel: Parcel) => {

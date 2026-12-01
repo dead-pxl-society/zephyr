@@ -48,5 +48,8 @@
 	"shortcut_reject_description": "不打开应用，直接拒绝最近一次收到的分享请求",
 
 	"import_failed_title": "无法准备你的文件",
-	"import_failed_description": "按 Esc 重试"
+	"import_failed_description": "按 Esc 重试",
+
+	"empty_select_title": "暂无可分享的内容",
+	"empty_select_description": "点击{{action}}，从你的设备中选择文件。"
 }

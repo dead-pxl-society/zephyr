@@ -56,5 +56,8 @@
 	"shortcut_reject_description": "Refuser la dernière demande de partage entrante sans ouvrir l'application",
 
 	"import_failed_title": "Impossible de préparer vos fichiers",
-	"import_failed_description": "Appuyez sur Échap pour réessayer"
+	"import_failed_description": "Appuyez sur Échap pour réessayer",
+
+	"empty_select_title": "Rien à partager pour l’instant",
+	"empty_select_description": "Cliquez sur {{action}} pour choisir des fichiers sur votre appareil."
 }

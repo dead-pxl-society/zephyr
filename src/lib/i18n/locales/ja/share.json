@@ -48,5 +48,8 @@
 	"shortcut_reject_description": "アプリを開かずに、最新の共有リクエストを拒否します",
 
 	"import_failed_title": "ファイルを準備できませんでした",
-	"import_failed_description": "Esc を押してもう一度お試しください"
+	"import_failed_description": "Esc を押してもう一度お試しください",
+
+	"empty_select_title": "共有するものはまだありません",
+	"empty_select_description": "{{action}}をクリックして、デバイスからファイルを選択してください。"
 }
