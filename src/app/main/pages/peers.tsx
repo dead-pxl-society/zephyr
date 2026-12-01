@@ -132,7 +132,7 @@ export const PeersPage = () => {
 
 	const onRemoveContact = async (id: string) => {
 		try {
-			const patch = { kind: "stranger" };
+			const patch = { kind: "stranger", trustLevel: "untrusted" };
 			const updated = await invoke<Peer>("update_peer", { id, patch });
 			usePeerStore.getState().setPeerData(updated.endpointId, updated);
 			queryClient.invalidateQueries({ queryKey: ["contacts"] });

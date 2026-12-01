@@ -29,6 +29,7 @@
 	"file_no_longer_available": "파일을 더 이상 사용할 수 없습니다",
 	"file_open_error": "파일을 열 수 없습니다",
 	"error_updating_clipboard_settings": "클립보드 설정을 변경하는 중 오류가 발생했습니다",
+	"error_updating_contact_settings": "연락처 설정을 업데이트하는 중 오류가 발생했습니다",
 	"blocking_peer": "피어를 차단할 수 없습니다",
 	"unblocking_peer": "피어 차단을 해제할 수 없습니다",
 	"error_pairing_device": "이 기기와 페어링할 수 없습니다",

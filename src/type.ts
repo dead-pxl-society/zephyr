@@ -94,6 +94,7 @@ export interface Config {
 	clipboardSync: boolean;
 	clipboardFiles: boolean;
 	clipboardMaxBytes: number;
+	contactsSync: boolean;
 }
 
 export type PeerKind = "stranger" | "contact" | "device";

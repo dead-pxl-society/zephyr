@@ -206,6 +206,16 @@ impl PeerController {
         Ok(peers)
     }
 
+    pub async fn get_blocked(db: &Surreal<Db>) -> Result<Vec<Peer>> {
+        let mut results = db
+            .query("SELECT * FROM peer WHERE trust_level = $trust_level")
+            .bind(("trust_level", TrustLevel::Blocked))
+            .await?;
+
+        let peers: Vec<Peer> = results.take(0)?;
+        Ok(peers)
+    }
+
     pub async fn get_or_create_from_ephemeral(
         db: &Surreal<Db>,
         ephemeral: EphemeralPeer,

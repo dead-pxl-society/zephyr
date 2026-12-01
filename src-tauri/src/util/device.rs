@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use surrealdb::types::SurrealValue;
 
-#[derive(Clone, Debug, Deserialize, Serialize, SurrealValue)]
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, SurrealValue)]
 #[serde(rename_all = "lowercase")]
 #[surreal(untagged, rename_all = "lowercase")]
 pub enum Platform {

@@ -77,6 +77,11 @@ listen<FamilyView>("family_updated", (event) => {
 	queryClient.invalidateQueries({ queryKey: ["contacts"] });
 });
 
+listen("contacts_updated", () => {
+	queryClient.invalidateQueries({ queryKey: ["contacts"] });
+	queryClient.invalidateQueries({ queryKey: ["peers", "blocked"] });
+});
+
 listen<FamilyLeft>("family_left", () => {
 	useFamilyStore.setState({ family: null, presence: new Map() });
 	queryClient.invalidateQueries({ queryKey: ["contacts"] });

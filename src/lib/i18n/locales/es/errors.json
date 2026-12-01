@@ -29,6 +29,7 @@
 	"file_no_longer_available": "El archivo ya no está disponible",
 	"file_open_error": "No se pudo abrir el archivo",
 	"error_updating_clipboard_settings": "Ocurrió un error al actualizar los ajustes del portapapeles",
+	"error_updating_contact_settings": "Se produjo un error al actualizar la configuración de contactos",
 	"blocking_peer": "No se pudo bloquear el dispositivo",
 	"unblocking_peer": "No se pudo desbloquear el dispositivo",
 	"error_pairing_device": "No se pudo vincular con este dispositivo",

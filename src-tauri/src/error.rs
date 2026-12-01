@@ -89,6 +89,9 @@ pub enum Error {
     #[error("Config payload could not be sealed or opened")]
     ConfigCrypto,
 
+    #[error("Contacts payload could not be sealed or opened")]
+    ContactsCrypto,
+
     #[error("Device protocol violation: {0}")]
     DeviceProtocol(String),
 

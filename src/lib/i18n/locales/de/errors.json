@@ -29,6 +29,7 @@
 	"file_no_longer_available": "Datei ist nicht mehr verfügbar",
 	"file_open_error": "Datei konnte nicht geöffnet werden",
 	"error_updating_clipboard_settings": "Beim Aktualisieren der Zwischenablage-Einstellungen ist ein Fehler aufgetreten",
+	"error_updating_contact_settings": "Beim Aktualisieren der Kontakteinstellungen ist ein Fehler aufgetreten",
 	"blocking_peer": "Peer konnte nicht blockiert werden",
 	"unblocking_peer": "Blockierung des Peers konnte nicht aufgehoben werden",
 	"error_pairing_device": "Kopplung mit diesem Gerät nicht möglich",

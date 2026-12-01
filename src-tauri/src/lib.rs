@@ -154,6 +154,7 @@ pub fn run() {
             db::api::user::get_one_user,
             autostart::set_autostart_cmd,
             db::api::config::set_clipboard_settings_cmd,
+            db::api::config::set_contacts_settings_cmd,
             db::api::config::get_config,
             db::api::transfer::create_transfer_cmd,
             db::api::transfer::get_transfers,

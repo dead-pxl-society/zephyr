@@ -29,6 +29,7 @@
 	"file_no_longer_available": "ファイルは利用できなくなりました",
 	"file_open_error": "ファイルを開けません",
 	"error_updating_clipboard_settings": "クリップボード設定の更新中にエラーが発生しました",
+	"error_updating_contact_settings": "連絡先の設定を更新中にエラーが発生しました",
 	"blocking_peer": "ピアをブロックできません",
 	"unblocking_peer": "ピアのブロックを解除できません",
 	"error_pairing_device": "このデバイスとペアリングできません",

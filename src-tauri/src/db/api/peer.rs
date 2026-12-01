@@ -13,6 +13,7 @@ use crate::{
         },
     },
     error::{Error, Result},
+    family::contacts::record_local_change,
     net::node::Node,
     util::peer_cache::refresh_nearby,
 };
@@ -126,6 +127,7 @@ pub async fn add_contact(
         return Err(Error::MissingPeerIdentifier);
     };
 
+    record_local_change(&state, &peer).await;
     refresh_nearby(&app).await;
 
     Ok(peer)
@@ -141,6 +143,9 @@ pub async fn update_peer(
     let db = state.db();
     let peer = PeerController::update(db, &id, &patch).await?;
 
+    if patch.kind.is_some() || patch.trust_level.is_some() {
+        record_local_change(&state, &peer).await;
+    }
     refresh_nearby(&app).await;
 
     Ok(peer)
@@ -187,6 +192,8 @@ pub async fn block_peer(
         node.disconnect(endpoint_id).await;
     }
 
+    record_local_change(&state, &peer).await;
+
     Ok(peer)
 }
 
@@ -203,6 +210,7 @@ pub async fn unblock_peer(
 
     let peer = PeerController::set_blocked(db, &peer.id.to_string(), false).await?;
 
+    record_local_change(&state, &peer).await;
     refresh_nearby(&app).await;
 
     Ok(peer)
@@ -228,6 +236,7 @@ pub async fn add_contact_by_ticket_cmd(
     let node = state.node()?;
     let peer = add_contact_by_ticket(&node, state.db(), ticket).await?;
 
+    record_local_change(&state, &peer).await;
     refresh_nearby(&app).await;
 
     Ok(peer)

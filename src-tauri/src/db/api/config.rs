@@ -4,7 +4,7 @@ use crate::{
     AppState,
     db::model::config::{
         ConfigController, ConfigState, ConfigValue, ConfigView, KEY_CLIPBOARD_FILES,
-        KEY_CLIPBOARD_MAX_BYTES, KEY_CLIPBOARD_SYNC,
+        KEY_CLIPBOARD_MAX_BYTES, KEY_CLIPBOARD_SYNC, KEY_CONTACTS_SYNC,
     },
     error::{Error, Result},
 };
@@ -15,6 +15,7 @@ pub fn publish_config(app: &tauri::AppHandle, config: &ConfigState) {
     state.set_clipboard_sync(config.clipboard_sync());
     state.set_clipboard_files(config.clipboard_files());
     state.set_clipboard_max_bytes(config.clipboard_max_bytes());
+    state.set_contacts_sync(config.contacts_sync());
 
     if !config.clipboard_sync() {
         state.set_last_clipboard(None);
@@ -60,6 +61,34 @@ pub async fn set_clipboard_settings_cmd(
     ConfigController::set_state(db, &config).await?;
     publish_config(&app, &config);
     runtime.broadcast_config(&changed).await;
+
+    Ok(config.view())
+}
+
+#[tauri::command]
+pub async fn set_contacts_settings_cmd(
+    app: tauri::AppHandle,
+    sync: bool,
+    state: tauri::State<'_, AppState>,
+) -> Result<ConfigView> {
+    let db = state.db();
+    let runtime = state.family_runtime().ok_or(Error::NodeUnavailable)?;
+
+    let mut config = ConfigController::state(db).await?;
+    let entry = config.set(
+        KEY_CONTACTS_SYNC,
+        ConfigValue::Bool(sync),
+        runtime.endpoint_id(),
+    );
+
+    ConfigController::set_state(db, &config).await?;
+    publish_config(&app, &config);
+    runtime.broadcast_config(&[entry]).await;
+
+    // Fetch changes made while sync was off.
+    if sync {
+        runtime.spawn_sync_with_members();
+    }
 
     Ok(config.view())
 }

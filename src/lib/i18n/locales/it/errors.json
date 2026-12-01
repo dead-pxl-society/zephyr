@@ -29,6 +29,7 @@
 	"file_no_longer_available": "Il file non è più disponibile",
 	"file_open_error": "Impossibile aprire il file",
 	"error_updating_clipboard_settings": "Si è verificato un errore durante l'aggiornamento delle impostazioni degli appunti",
+	"error_updating_contact_settings": "Si è verificato un errore durante l'aggiornamento delle impostazioni dei contatti",
 	"blocking_peer": "Impossibile bloccare il peer",
 	"unblocking_peer": "Impossibile sbloccare il peer",
 	"error_pairing_device": "Impossibile abbinare questo dispositivo",

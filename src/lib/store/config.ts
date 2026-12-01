@@ -7,6 +7,7 @@ const DEFAULT_CONFIG: Config = {
 	clipboardSync: true,
 	clipboardFiles: false,
 	clipboardMaxBytes: 25 * 1024 * 1024,
+	contactsSync: true,
 };
 
 interface ConfigStore {

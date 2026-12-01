@@ -55,6 +55,14 @@ export const PeersSettingsPage = () => {
 		}
 	};
 
+	const saveContactsSync = async (sync: boolean) => {
+		try {
+			await invoke("set_contacts_settings_cmd", { sync });
+		} catch (e) {
+			toastError(e, "errors:error_updating_contact_settings");
+		}
+	};
+
 	const leaveFamily = async (force: boolean) => {
 		try {
 			await invoke("leave_family", { force });
@@ -177,6 +185,21 @@ export const PeersSettingsPage = () => {
 						</SettingsAction>
 					</Setting>
 				</div>
+				<SectionTitle className="mt-8 text-xl">
+					{t("settings:contacts_section")}
+				</SectionTitle>
+				<Setting>
+					<SettingTitle>{t("settings:contacts_sync")}</SettingTitle>
+					<SettingDescription>
+						{t("settings:contacts_sync_description")}
+					</SettingDescription>
+					<SettingsAction>
+						<Switch
+							checked={config.contactsSync}
+							onCheckedChange={saveContactsSync}
+						/>
+					</SettingsAction>
+				</Setting>
 				{family && (
 					<>
 						<SectionDivider />

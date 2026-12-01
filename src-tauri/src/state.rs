@@ -36,6 +36,7 @@ pub struct AppState {
     pub clipboard_sync: AtomicBool,
     pub clipboard_files: AtomicBool,
     pub clipboard_max_bytes: AtomicU64,
+    pub contacts_sync: AtomicBool,
     pub clipboard_writer: OnceLock<mpsc::UnboundedSender<ClipboardWrite>>,
     /// Set during setup when the main window should stay hidden on launch.
     pub start_hidden: AtomicBool,
@@ -56,6 +57,7 @@ impl AppState {
             clipboard_sync: AtomicBool::new(true),
             clipboard_files: AtomicBool::new(false),
             clipboard_max_bytes: AtomicU64::new(DEFAULT_CLIPBOARD_MAX_BYTES),
+            contacts_sync: AtomicBool::new(true),
             clipboard_writer: OnceLock::new(),
             start_hidden: AtomicBool::new(false),
         }
@@ -157,6 +159,14 @@ impl AppState {
 
     pub fn clipboard_max_bytes(&self) -> u64 {
         self.clipboard_max_bytes.load(Ordering::Relaxed)
+    }
+
+    pub fn set_contacts_sync(&self, enabled: bool) {
+        self.contacts_sync.store(enabled, Ordering::Relaxed);
+    }
+
+    pub fn contacts_sync(&self) -> bool {
+        self.contacts_sync.load(Ordering::Relaxed)
     }
 
     pub fn set_clipboard_writer(&self, tx: mpsc::UnboundedSender<ClipboardWrite>) {

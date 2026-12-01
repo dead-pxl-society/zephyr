@@ -14,6 +14,7 @@ use crate::{
 };
 
 pub mod api;
+pub mod contacts;
 pub mod gossip;
 pub mod handler;
 pub mod roster;

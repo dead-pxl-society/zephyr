@@ -3,6 +3,7 @@ use surrealdb::{Surreal, engine::local::Db};
 use surrealitos::SurrealId;
 
 pub mod config;
+pub mod contact_sync;
 pub mod family;
 pub mod peer;
 pub mod transfer;

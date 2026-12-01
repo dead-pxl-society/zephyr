@@ -18,6 +18,7 @@ pub(crate) async fn define_tables(db: &Surreal<Db>) -> Result<()> {
         DEFINE TABLE IF NOT EXISTS peer SCHEMALESS;
         DEFINE TABLE IF NOT EXISTS transfer SCHEMALESS;
         DEFINE TABLE IF NOT EXISTS config SCHEMALESS;
+        DEFINE TABLE IF NOT EXISTS contact_sync SCHEMALESS;
         DEFINE TABLE IF NOT EXISTS family SCHEMALESS;
         "#,
     )
