@@ -65,9 +65,7 @@ export const InputForm = ({
 		}
 	};
 
-	// The form also mounts while the drawer animates closed, so only an
-	// open drawer may auto-submit; otherwise a ticket left in the clipboard
-	// would start a download nobody sees.
+	// The form also mounts during the close animation, so require `open`.
 	useEffect(() => {
 		if (!open) return;
 		if (autoSubmitAttempted.current) return;

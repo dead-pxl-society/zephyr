@@ -34,8 +34,7 @@ export const TransferSection = ({ ticket, onDone }: TransferSectionProps) => {
 		progress.set(transferProgress || 0);
 	}, [transferProgress]);
 
-	// The store deletes a failed transfer shortly after it fails, so keep the
-	// last status we saw instead of blanking the view.
+	// The store deletes failed transfers, so keep the last status seen.
 	const lastStatusRef = useRef<InboundStatus>("connecting");
 	if (inbound?.status) lastStatusRef.current = inbound.status;
 	const status = lastStatusRef.current;

@@ -9,7 +9,6 @@ import { cn } from "@/lib/utils";
 const PEEK_FRACTION = 0.4;
 
 interface PeekScrollProps {
-	/** Rows shown before the list scrolls. Without it, children render as is. */
 	rows?: number;
 	itemSelector: string;
 	className?: string;
@@ -30,8 +29,7 @@ export const PeekScroll = ({
 		const content = contentRef.current;
 		if (rows == null || !viewport || !content) return;
 
-		// offsetTop ignores transforms, so the result stays correct while a
-		// parent animates its scale.
+		// offsetTop, unlike getBoundingClientRect, ignores parent transforms.
 		const measure = () => {
 			const peek = viewport.querySelectorAll<HTMLElement>(itemSelector)[rows];
 			if (!peek) {
