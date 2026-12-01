@@ -2,6 +2,7 @@
 	"type_column": "类型",
 	"size_column": "大小",
 	"date_column": "日期",
+	"network_column": "网络",
 	"files_column": "文件",
 
 	"actions_section": "操作",

@@ -2,6 +2,7 @@
 	"type_column": "종류",
 	"size_column": "크기",
 	"date_column": "날짜",
+	"network_column": "네트워크",
 	"files_column": "파일",
 
 	"actions_section": "작업",

@@ -24,7 +24,10 @@ use tokio::sync::{Semaphore, mpsc};
 
 use crate::{
     error::{Error, Result},
-    net::util::{get_export_path, validate_path_component},
+    net::{
+        path::{PathHistory, PathKind, selected_kind},
+        util::{get_export_path, validate_path_component},
+    },
 };
 
 use super::proto::share::PeerInfo;
@@ -59,6 +62,10 @@ pub struct GetProgressEvent {
     pub from: Option<PeerInfo>,
     pub ticket: Option<String>,
     pub error: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub network_path: Option<PathKind>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub network_paths: Option<Vec<PathKind>>,
 }
 
 #[derive(Debug, Serialize, Eq, PartialEq)]
@@ -270,6 +277,8 @@ pub(crate) async fn receive_inner(
         transfer_id,
         ticket: Some(ticket.to_string()),
         error: None,
+        network_path: None,
+        network_paths: None,
     };
     let _ = progress_tx.send(connecting);
 
@@ -324,6 +333,8 @@ async fn fetch_and_export(
             transfer_id,
             ticket: Some(ticket.to_string()),
             error: None,
+            network_path: None,
+            network_paths: None,
         };
         let _ = progress_tx.send(start_event);
     } else {
@@ -341,6 +352,10 @@ async fn fetch_and_export(
             .remote()
             .execute_get((*connection).clone(), local.missing());
 
+        let mut path_events = connection.path_events();
+        let mut paths = PathHistory::default();
+        paths.record(selected_kind(&connection));
+
         let start_event = GetProgressEvent {
             event_type: GetEventType::Started,
             total_size: Some(payload_size),
@@ -350,11 +365,22 @@ async fn fetch_and_export(
             transfer_id,
             ticket: Some(ticket.to_string()),
             error: None,
+            network_path: paths.current(),
+            network_paths: None,
         };
         let _ = progress_tx.send(start_event);
 
         let mut stream = get.stream();
-        while let Some(item) = stream.next().await {
+        loop {
+            let item = tokio::select! {
+                Some(event) = path_events.next() => {
+                    paths.apply(event, || selected_kind(&connection));
+                    continue;
+                }
+                item = stream.next() => item,
+            };
+            let Some(item) = item else { break };
+
             match item {
                 GetProgressItem::Progress(offset) => {
                     let event = GetProgressEvent {
@@ -366,6 +392,8 @@ async fn fetch_and_export(
                         transfer_id,
                         ticket: None,
                         error: None,
+                        network_path: paths.current(),
+                        network_paths: None,
                     };
                     let _ = progress_tx.send(event);
                 }
@@ -379,6 +407,8 @@ async fn fetch_and_export(
                         transfer_id,
                         ticket: None,
                         error: None,
+                        network_path: paths.current(),
+                        network_paths: Some(paths.used_since(0)),
                     };
                     let _ = progress_tx.send(event);
 

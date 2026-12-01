@@ -35,5 +35,14 @@
 	"files_dialog_description_many": "{{count}} file · {{date}}",
 	"files_dialog_description_other": "{{count}} file · {{date}}",
 
-	"storage_transfers_description": "Un registro di tutti i file che hai inviato e ricevuto. Cancella l'intera cronologia dei trasferimenti con questa opzione."
+	"storage_transfers_description": "Un registro di tutti i file che hai inviato e ricevuto. Cancella l'intera cronologia dei trasferimenti con questa opzione.",
+
+	"path_direct": "Diretta",
+	"path_relay": "Relay",
+	"path_custom": "Personalizzata",
+	"path_mixed": "Mista",
+	"path_direct_hint": "Inviato direttamente tra i dispositivi.",
+	"path_relay_hint": "Inviato tramite un relay. Sempre cifrato.",
+	"path_custom_hint": "Inviato con un altro tipo di connessione.",
+	"path_mixed_hint": "Percorso cambiato: {{paths}}"
 }

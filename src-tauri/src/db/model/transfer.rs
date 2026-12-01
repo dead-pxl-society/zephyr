@@ -14,6 +14,7 @@ use crate::{
         model::{Controller, peer::Peer},
     },
     error::{Error, Result},
+    net::path::PathKind,
 };
 
 #[derive(Clone, Debug, Deserialize, Serialize, SurrealValue)]
@@ -36,6 +37,7 @@ pub struct Transfer {
     pub hash: Option<String>,
     pub peer: Option<Relation<Peer>>,
     pub files: Option<Vec<String>>,
+    pub network_paths: Option<Vec<PathKind>>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, SurrealValue)]
@@ -48,6 +50,8 @@ pub struct NewTransfer {
     pub hash: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub files: Option<Vec<String>>,
+    #[serde(alias = "networkPaths", skip_serializing_if = "Option::is_none")]
+    pub network_paths: Option<Vec<PathKind>>,
 
     pub peer: Option<SurrealId>,
 

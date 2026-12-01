@@ -84,6 +84,7 @@ pub(crate) async fn setup_node(handle: &tauri::AppHandle, user: User) -> Result<
     };
     let node = Node::setup(db.clone(), local_data_dir, secret_key, &user, senders).await?;
     let endpoint_id = node.router.endpoint().id();
+    let blob_paths = node.blob_paths.clone();
 
     let family_runtime = FamilyRuntime::new(
         handle.clone(),
@@ -104,7 +105,7 @@ pub(crate) async fn setup_node(handle: &tauri::AppHandle, user: User) -> Result<
     let identity_app = app.clone();
     let share_app = app.clone();
     let device_app = app.clone();
-    tauri::async_runtime::spawn(handle_provider_progress(app, progress_rx));
+    tauri::async_runtime::spawn(handle_provider_progress(app, progress_rx, blob_paths));
     tauri::async_runtime::spawn(handle_identity_protocol(identity_app, identity_rx));
     tauri::async_runtime::spawn(handle_share_messages(share_app, share_rx));
     tauri::async_runtime::spawn(handle_device_messages(device_app, device_rx));

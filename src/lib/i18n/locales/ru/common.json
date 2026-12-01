@@ -2,6 +2,7 @@
 	"type_column": "Тип",
 	"size_column": "Размер",
 	"date_column": "Дата",
+	"network_column": "Сеть",
 	"files_column": "Файлы",
 
 	"actions_section": "Действия",

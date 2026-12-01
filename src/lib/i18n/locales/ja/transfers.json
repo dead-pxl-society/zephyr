@@ -27,5 +27,14 @@
 	"files_dialog_title": "転送したファイル",
 	"files_dialog_description_other": "{{count}} 個のファイル · {{date}}",
 
-	"storage_transfers_description": "送受信したすべてのファイルの記録です。このオプションで転送履歴をすべて消去できます。"
+	"storage_transfers_description": "送受信したすべてのファイルの記録です。このオプションで転送履歴をすべて消去できます。",
+
+	"path_direct": "直接",
+	"path_relay": "リレー",
+	"path_custom": "カスタム",
+	"path_mixed": "混合",
+	"path_direct_hint": "デバイス間で直接送信しました。",
+	"path_relay_hint": "リレー経由で送信しました。暗号化されたままです。",
+	"path_custom_hint": "別の接続方法で送信しました。",
+	"path_mixed_hint": "経路が変わりました：{{paths}}"
 }

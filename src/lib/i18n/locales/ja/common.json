@@ -2,6 +2,7 @@
 	"type_column": "種類",
 	"size_column": "サイズ",
 	"date_column": "日付",
+	"network_column": "ネットワーク",
 	"files_column": "ファイル",
 
 	"actions_section": "操作",
