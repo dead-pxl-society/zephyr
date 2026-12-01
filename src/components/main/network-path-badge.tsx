@@ -14,7 +14,7 @@ import {
 	splitGradient,
 } from "@/lib/utils/network-path";
 
-const BADGE_CLASSES: Record<NetworkPathVariant, string> = {
+export const BADGE_CLASSES: Record<NetworkPathVariant, string> = {
 	direct: "bg-(--path-direct-bg) text-(--path-direct-fg)",
 	relay: "bg-(--path-relay-bg) text-(--path-relay-fg)",
 	custom: "bg-(--path-custom-bg) text-(--path-custom-fg)",
@@ -27,9 +27,13 @@ const PADDING = "px-3 py-1";
 
 type NetworkPathBadgeProps = {
 	kinds?: readonly string[];
+	className?: string;
 };
 
-export const NetworkPathBadge = ({ kinds }: NetworkPathBadgeProps) => {
+export const NetworkPathBadge = ({
+	kinds,
+	className,
+}: NetworkPathBadgeProps) => {
 	const { t } = useTranslation();
 	const label = networkPathsLabel(t, kinds);
 	const variant = networkPathVariant(kinds);
@@ -38,7 +42,13 @@ export const NetworkPathBadge = ({ kinds }: NetworkPathBadgeProps) => {
 	const badge =
 		variant !== "mixed" || !kinds || kinds.length > MAX_SPLIT_KINDS ? (
 			<span
-				className={cn("inline-block", BOX, PADDING, BADGE_CLASSES[variant])}
+				className={cn(
+					"inline-block",
+					BOX,
+					PADDING,
+					BADGE_CLASSES[variant],
+					className,
+				)}
 			>
 				{label}
 			</span>
@@ -46,7 +56,7 @@ export const NetworkPathBadge = ({ kinds }: NetworkPathBadgeProps) => {
 			// The text gradient must cover the same box as the background one, so
 			// that its slice edges line up with the background's.
 			<span
-				className={cn("inline-block", BOX)}
+				className={cn("inline-block", BOX, className)}
 				style={{ backgroundImage: splitGradient(kinds, "bg") }}
 			>
 				<span

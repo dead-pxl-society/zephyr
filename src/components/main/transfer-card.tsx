@@ -7,7 +7,14 @@ import {
 	useTransferProgress,
 } from "@/lib/store/transfers";
 import { cn, humanReadableSize } from "@/lib/utils";
+import {
+	networkPathsHint,
+	networkPathsLabel,
+	networkPathVariant,
+} from "@/lib/utils/network-path";
 import { ProgressBar } from "../progress-bar";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
+import { BADGE_CLASSES } from "./network-path-badge";
 
 type TransferCardProps =
 	| {
@@ -83,26 +90,38 @@ export const TransferCard = ({
 			)}
 		>
 			<div className="w-full">
-				<p
-					className={cn(
-						"text-[#000206] dark:text-[#EDFAFF]",
-						!isInbound && "text-[#000301] dark:text-[#EBFDF6]",
-					)}
-				>
-					{renderTitle()}
-				</p>
+				<div className="flex flex-row items-start justify-between gap-2">
+					<p
+						className={cn(
+							"min-w-0 text-[#000206] dark:text-[#EDFAFF]",
+							!isInbound && "text-[#000301] dark:text-[#EBFDF6]",
+						)}
+					>
+						{renderTitle()}
+					</p>
+				</div>
 
 				{type === "outbound" && transfer.to && (
-					<p className="line-clamp-1 text-[#000301]/70 text-sm dark:text-[#EBFDF6]/70">
-						{t("to_peer", { peer: peerName })}
+					<p className="line-clamp-1 text-[#000301]/50 text-sm dark:text-[#EBFDF6]/50">
+						{t("to_peer", { peer: peerName })}{" "}
+						{transfer.networkPath && (
+							<>
+								· <NetworkLabel kinds={[transfer.networkPath]} />
+							</>
+						)}
 					</p>
 				)}
 
 				{type === "inbound" && transfer.from && (
-					<p className="line-clamp-1 text-[#000206]/70 text-sm dark:text-[#EDFAFF]/70">
+					<p className="line-clamp-1 text-[#000206]/50 text-sm dark:text-[#EDFAFF]/50">
 						{t("from_peer", {
 							peer: peerName,
-						})}
+						})}{" "}
+						{transfer.networkPath && (
+							<>
+								· <NetworkLabel kinds={[transfer.networkPath]} />
+							</>
+						)}
 					</p>
 				)}
 			</div>
@@ -119,5 +138,34 @@ export const TransferCard = ({
 				)}
 			/>
 		</div>
+	);
+};
+
+const NetworkLabel = ({ kinds }: { kinds: readonly string[] }) => {
+	const { t } = useTranslation();
+	const label = networkPathsLabel(t, kinds);
+	const variant = networkPathVariant(kinds);
+	const hint = networkPathsHint(t, kinds);
+
+	const text = (
+		<span
+			className={cn(
+				BADGE_CLASSES[variant],
+				"shrink-0 bg-transparent opacity-70 grayscale-65",
+			)}
+		>
+			{label}
+		</span>
+	);
+
+	if (!hint) return text;
+
+	return (
+		<Tooltip>
+			<TooltipTrigger asChild>{text}</TooltipTrigger>
+			<TooltipContent>
+				<p>{hint}</p>
+			</TooltipContent>
+		</Tooltip>
 	);
 };
