@@ -1,36 +1,36 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useSetAtom } from "jotai";
-import { AnimatePresence, motion, type Variants } from "motion/react";
 import {
 	type ForwardedRef,
 	forwardRef,
 	useImperativeHandle,
+	useRef,
 	useState,
 } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { receiveDialogAtom } from "@/lib/store/jotai";
+import { receiveDrawerAtom } from "@/lib/store/jotai";
+import { DynamicDrawer, type DynamicDrawerHandles } from "../dynamic-drawer";
 import { ContactSection } from "./contact";
 import { InputForm, type InputFormState } from "./input-form";
 import { TransferSection } from "./transfer";
 
-export interface ReceiveDialogHandle {
+export interface ReceiveDrawerHandle {
 	present: () => void;
 	dismiss: () => void;
 }
 
-export interface ReceiveDialogProps {
+export interface ReceiveDrawerProps {
 	input?: string;
 	onClose?: () => void;
 }
 
 type ReceiveState = "input" | "contact" | "transfer";
 
-export const ReceiveDialog = forwardRef(
+export const ReceiveDrawer = forwardRef(
 	(
-		{ input: initialInput, onClose }: ReceiveDialogProps,
-		ref: ForwardedRef<ReceiveDialogHandle>,
+		{ input: initialInput, onClose }: ReceiveDrawerProps,
+		ref: ForwardedRef<ReceiveDrawerHandle>,
 	) => {
 		const [open, setOpen] = useState(false);
 		const [receiveState, setReceiveState] = useState<ReceiveState>("input");
@@ -41,56 +41,65 @@ export const ReceiveDialog = forwardRef(
 			null,
 		);
 
-		const setReceiveDialogData = useSetAtom(receiveDialogAtom);
+		const drawerRef = useRef<DynamicDrawerHandles>(null);
+		// Bumped on every close; async work from an older session drops its result.
+		const sessionRef = useRef(0);
+		const setReceiveDrawerData = useSetAtom(receiveDrawerAtom);
 
 		const { t } = useTranslation();
 
-		const present = () => setOpen(true);
-		const dismiss = () => {
+		const close = () => {
+			sessionRef.current += 1;
 			setOpen(false);
-			if (onClose) onClose();
-			clearState();
+			onClose?.();
 		};
 
-		const clearState = () => {
-			setTimeout(() => {
-				setReceiveState("input");
-				setReceiveFormState("idle");
-				setReceiveDialogData({ visible: false, data: undefined });
-				setCurrentTicket(null);
-				setCurrentEndpointId(null);
-			}, 200);
+		const present = () => {
+			setOpen(true);
+			drawerRef.current?.present();
+		};
+		const dismiss = () => {
+			drawerRef.current?.dismiss();
+			close();
 		};
 
 		const handleOpenChange = (newOpen: boolean) => {
-			setOpen(newOpen);
+			if (!newOpen) close();
+		};
 
-			if (!newOpen) {
-				clearState();
-				if (onClose) onClose();
-			}
+		const clearState = () => {
+			setReceiveState("input");
+			setReceiveFormState("idle");
+			setReceiveDrawerData({ visible: false, data: undefined });
+			setCurrentTicket(null);
+			setCurrentEndpointId(null);
 		};
 
 		const handleReceiveBlob = async (ticket: string) => {
+			const session = sessionRef.current;
 			setReceiveFormState("processing");
 			try {
 				await invoke("download", { ticket });
+				if (session !== sessionRef.current) return;
 				setReceiveState("transfer");
 				setReceiveFormState("idle");
 			} catch (_e) {
+				if (session !== sessionRef.current) return;
 				setReceiveFormState("error");
 				setTimeout(() => {
-					setReceiveFormState("idle");
+					if (session === sessionRef.current) setReceiveFormState("idle");
 				}, 2000);
 				setCurrentTicket(null);
 			}
 		};
 
 		const handleReceiveContact = async (ticket: string) => {
+			const session = sessionRef.current;
 			try {
 				const endpointId = await invoke<string>("endpoint_id_from_ticket", {
 					ticket,
 				});
+				if (session !== sessionRef.current) return;
 				setCurrentEndpointId(endpointId);
 				setReceiveState("contact");
 			} catch (e) {
@@ -137,45 +146,14 @@ export const ReceiveDialog = forwardRef(
 		useImperativeHandle(ref, () => ({ present, dismiss }));
 
 		return (
-			<Dialog open={open} onOpenChange={handleOpenChange}>
-				<DialogContent
-					className="top-[calc(-0.01px+8vh)] left-[calc(50%+112px)] flex w-[28rem] translate-y-0 flex-col gap-0 overflow-hidden rounded-xl border-border bg-background-top p-4"
-					showCloseButton={false}
-				>
-					<AnimatePresence initial={false} mode="popLayout">
-						<motion.div
-							className="h-full w-full"
-							variants={variants}
-							custom={receiveState === "input" ? 0 : 1}
-							initial="initial"
-							animate="animate"
-							exit="exit"
-							key={receiveState}
-							transition={{ duration: 0.175, ease: "easeInOut" }}
-						>
-							{renderContent()}
-						</motion.div>
-					</AnimatePresence>
-				</DialogContent>
-			</Dialog>
+			<DynamicDrawer
+				ref={drawerRef}
+				viewKey={receiveState}
+				onOpenChange={handleOpenChange}
+				onClosed={clearState}
+			>
+				{renderContent()}
+			</DynamicDrawer>
 		);
 	},
 );
-
-const variants: Variants = {
-	initial: (direction: number) => ({
-		opacity: 0,
-		filter: "blur(4px)",
-		transform: direction > 0 ? "translateX(200px)" : "translateX(-200px)",
-	}),
-	animate: {
-		opacity: 1,
-		filter: "blur(0px)",
-		transform: "translateX(0)",
-	},
-	exit: (direction: number) => ({
-		opacity: 0,
-		filter: "blur(4px)",
-		transform: direction > 0 ? "translateX(200px)" : "translateX(-200px)",
-	}),
-};

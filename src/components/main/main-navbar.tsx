@@ -5,7 +5,7 @@ import { useExitSettings } from "@/lib/hooks/use-exit-settings";
 import useNavigationHistory from "@/lib/hooks/use-navigation-history";
 import {
 	addContactDrawerAtom,
-	receiveDialogAtom,
+	receiveDrawerAtom,
 	shareDrawerAtom,
 } from "@/lib/store/jotai";
 import {
@@ -25,14 +25,14 @@ export const MainNav = ({ className }: HTMLAttributes<HTMLDivElement>) => {
 	const { t } = useTranslation();
 
 	const setShareDrawerData = useSetAtom(shareDrawerAtom);
-	const setReceiveDialogData = useSetAtom(receiveDialogAtom);
+	const setReceiveDrawerData = useSetAtom(receiveDrawerAtom);
 	const setAddContactDrawerData = useSetAtom(addContactDrawerAtom);
 
 	const navBack = () => navigate(-1);
 	const navForward = () => navigate(1);
 
 	const displayShareDrawer = () => setShareDrawerData({ visible: true });
-	const displayReceiveDialog = () => setReceiveDialogData({ visible: true });
+	const displayReceiveDrawer = () => setReceiveDrawerData({ visible: true });
 	const displayAddContactDrawer = () =>
 		setAddContactDrawerData({ visible: true });
 
@@ -65,7 +65,7 @@ export const MainNav = ({ className }: HTMLAttributes<HTMLDivElement>) => {
 							iconName="arrow-down-tray"
 							tooltip={t("share:action_receive_files")}
 							layoutId="receive-files-action"
-							onClick={displayReceiveDialog}
+							onClick={displayReceiveDrawer}
 						/>
 						<NavbarDivider key="share-divider" />
 						<NavbarAction

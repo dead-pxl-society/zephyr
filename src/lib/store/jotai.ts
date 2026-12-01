@@ -1,5 +1,5 @@
 import { atom } from "jotai";
-import type { ReceiveDialogProps } from "@/components/main/receive-dialog";
+import type { ReceiveDrawerProps } from "@/components/main/receive-drawer";
 import type { ShareDrawerProps } from "@/type";
 
 interface ShareDrawerAtom {
@@ -7,14 +7,14 @@ interface ShareDrawerAtom {
 	data?: ShareDrawerProps;
 }
 
-interface ReceiveDialogAtom {
+interface ReceiveDrawerAtom {
 	visible: boolean;
-	data?: ReceiveDialogProps;
+	data?: ReceiveDrawerProps;
 }
 
 export const shareDrawerAtom = atom<ShareDrawerAtom>({ visible: false });
 
-export const receiveDialogAtom = atom<ReceiveDialogAtom>({ visible: false });
+export const receiveDrawerAtom = atom<ReceiveDrawerAtom>({ visible: false });
 
 export const addContactDrawerAtom = atom<{ visible: boolean }>({
 	visible: false,

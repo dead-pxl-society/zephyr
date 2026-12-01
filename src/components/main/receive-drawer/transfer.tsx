@@ -1,14 +1,21 @@
 import { motion, useSpring } from "motion/react";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { Drawer } from "vaul";
 import { HeroIcon } from "@/components/hero-icon";
 import { ProgressBar } from "@/components/progress-bar";
 import { Button } from "@/components/ui/button";
-import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
 	useInboundTransferByTicket,
 	useInboundTransferProgressByTicket,
 } from "@/lib/store/transfers";
+
+type InboundStatus = NonNullable<
+	ReturnType<typeof useInboundTransferByTicket>
+>["status"];
+
+const DONE_CLOSE_DELAY_MS = 950;
+const FAIL_CLOSE_DELAY_MS = 1600;
 
 type TransferSectionProps = {
 	ticket: string | null;
@@ -27,43 +34,43 @@ export const TransferSection = ({ ticket, onDone }: TransferSectionProps) => {
 		progress.set(transferProgress || 0);
 	}, [transferProgress]);
 
+	// The store deletes a failed transfer shortly after it fails, so keep the
+	// last status we saw instead of blanking the view.
+	const lastStatusRef = useRef<InboundStatus>("connecting");
+	if (inbound?.status) lastStatusRef.current = inbound.status;
+	const status = lastStatusRef.current;
+	const inProgress =
+		status === "connecting" || status === "receiving" || status === "exporting";
+
 	useEffect(() => {
-		if (inbound?.status === "done") {
-			setTimeout(() => {
-				if (onDone) onDone();
-			}, 950);
-		}
-	}, [inbound?.status]);
+		if (status !== "done" && status !== "fail") return;
+
+		const timer = setTimeout(
+			() => onDone?.(),
+			status === "done" ? DONE_CLOSE_DELAY_MS : FAIL_CLOSE_DELAY_MS,
+		);
+		return () => clearTimeout(timer);
+	}, [status]);
 
 	return (
-		<div className="flex flex-col gap-4">
-			<div className="space-y-1">
-				<DialogTitle className="line-clamp-1">
+		<div className="mt-4 space-y-6">
+			<div className="space-y-1 pr-10">
+				<Drawer.Title className="mb-0 font-bold text-xl">
 					{t("share:receiving_transfer_title")}
-				</DialogTitle>
-				<DialogDescription className="line-clamp-2">
+				</Drawer.Title>
+				<Drawer.Description className="text-muted text-sm">
 					{t("share:receiving_transfer_description")}
-				</DialogDescription>
+				</Drawer.Description>
 			</div>
 			<motion.div
 				initial={{ opacity: 0, transform: "scale(0.75)", filter: "blur(4px)" }}
 				animate={{ opacity: 1, transform: "scale(1)", filter: "blur(0)" }}
 				exit={{ opacity: 0, transform: "scale(0.75)", filter: "blur(4px)" }}
-				key={
-					inbound?.status === "connecting" ||
-					inbound?.status === "receiving" ||
-					inbound?.status === "exporting"
-						? "recv-status-progress"
-						: `recv-status-${inbound?.status}`
-				}
-				className="flex w-full items-center justify-center"
+				key={inProgress ? "recv-status-progress" : `recv-status-${status}`}
+				className="flex h-6 w-full items-center justify-center"
 			>
-				{(inbound?.status === "connecting" ||
-					inbound?.status === "receiving" ||
-					inbound?.status === "exporting") && (
-					<ProgressBar progress={progress} showPercentage />
-				)}
-				{inbound?.status === "done" && (
+				{inProgress && <ProgressBar progress={progress} showPercentage />}
+				{status === "done" && (
 					<div className="flex flex-row items-center gap-x-2">
 						<HeroIcon
 							name="check-circle"
@@ -73,7 +80,7 @@ export const TransferSection = ({ ticket, onDone }: TransferSectionProps) => {
 						<p>{t("peers:status_done")}</p>
 					</div>
 				)}
-				{inbound?.status === "fail" && (
+				{status === "fail" && (
 					<div className="flex flex-row items-center gap-x-2">
 						<HeroIcon
 							name="x-circle"
@@ -86,7 +93,7 @@ export const TransferSection = ({ ticket, onDone }: TransferSectionProps) => {
 			</motion.div>
 			<Button
 				onClick={onDone}
-				className="h-7 flex-grow-0 self-end rounded-full py-0 active:scale-[0.96]"
+				className="w-full rounded-full bg-background hover:bg-background/60 active:scale-[0.97]"
 				variant="secondary"
 			>
 				{t("common:done")}

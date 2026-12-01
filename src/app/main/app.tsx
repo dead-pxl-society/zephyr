@@ -19,9 +19,9 @@ import type { DynamicDrawerHandles } from "@/components/main/dynamic-drawer";
 import { MainNav } from "@/components/main/main-navbar";
 import ParcelIcon from "@/components/main/parcel-icon";
 import {
-	ReceiveDialog,
-	type ReceiveDialogHandle,
-} from "@/components/main/receive-dialog";
+	ReceiveDrawer,
+	type ReceiveDrawerHandle,
+} from "@/components/main/receive-drawer";
 import {
 	ShareDrawer,
 	type ShareDrawerHandle,
@@ -39,7 +39,7 @@ import { useUpdater } from "@/lib/hooks/use-updater";
 import { useWindowDragDrop } from "@/lib/hooks/use-window-drag-drop";
 import {
 	addContactDrawerAtom,
-	receiveDialogAtom,
+	receiveDrawerAtom,
 	shareDrawerAtom,
 } from "@/lib/store/jotai";
 import type { Parcel } from "@/lib/store/parcels";
@@ -243,20 +243,20 @@ export const Layout = ({ dragging }: { dragging: boolean }) => {
 	const user = useUser();
 	const location = useLocation();
 
-	const receiveDialogData = useAtomValue(receiveDialogAtom);
+	const receiveDrawerData = useAtomValue(receiveDrawerAtom);
 	const addContactDrawerData = useAtomValue(addContactDrawerAtom);
 
-	const receiveDialogRef = useRef<ReceiveDialogHandle>(null);
+	const receiveDrawerRef = useRef<ReceiveDrawerHandle>(null);
 	const addContactDrawerRef = useRef<DynamicDrawerHandles>(null);
 
 	const { t } = useTranslation(["navigation", "share", "notifications"]);
 	const navigate = useNavigate();
 
 	useEffect(() => {
-		if (receiveDialogRef.current && receiveDialogData.visible) {
-			receiveDialogRef.current.present();
+		if (receiveDrawerRef.current && receiveDrawerData.visible) {
+			receiveDrawerRef.current.present();
 		}
-	}, [receiveDialogData]);
+	}, [receiveDrawerData]);
 
 	useEffect(() => {
 		if (addContactDrawerRef.current && addContactDrawerData.visible) {
@@ -350,9 +350,9 @@ export const Layout = ({ dragging }: { dragging: boolean }) => {
 				</WarpContent>
 				<DropOverlay visible={dragging} className="rounded-lg" />
 			</motion.div>
-			<ReceiveDialog
-				ref={receiveDialogRef}
-				{...(receiveDialogData.data ?? {})}
+			<ReceiveDrawer
+				ref={receiveDrawerRef}
+				{...(receiveDrawerData.data ?? {})}
 			/>
 			<DeviceRequestDrawer onlyAcceptedFromNotification />
 			<AddContactDrawer ref={addContactDrawerRef} />
