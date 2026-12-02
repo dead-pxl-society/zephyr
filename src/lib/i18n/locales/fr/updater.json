@@ -7,9 +7,12 @@
 	"action_check_now": "Vérifier les mises à jour",
 	"action_checking": "Vérification…",
 	"update_available": "Mise à jour disponible",
+	"announcement": "Zephyr {{version}} est là",
 	"action_update_now": "Mettre à jour vers {{version}}",
 	"action_downloading": "Téléchargement…",
-	"action_downloading_percent": "Téléchargement… {{percent}} %",
+	"action_downloading_percent": "Téléchargement · {{percent}} %",
 	"setting_update_available": "La version {{version}} est disponible.",
-	"action_installing": "Installation…"
+	"action_installing": "Installation…",
+	"installed": "Mise à jour installée",
+	"install_failed": "Échec de la mise à jour"
 }

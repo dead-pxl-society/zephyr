@@ -1,11 +1,15 @@
 import { invoke } from "@tauri-apps/api/core";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
+import { AnimatePresence, motion, type Variants } from "motion/react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { ColorRevealText } from "@/components/color-reveal-text";
 import { DicebearAvatar } from "@/components/dicebear-avatar";
 import { HeroIcon } from "@/components/hero-icon";
+import { morphVariants } from "@/components/morph-button";
+import { Spinner } from "@/components/ui/spinner";
 import {
 	Tooltip,
 	TooltipContent,
@@ -23,6 +27,21 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
+
+const ANNOUNCE_DELAY_MS = 1_500;
+const FAILURE_HOLD_MS = 10_000;
+const MORPH_TRANSITION = { duration: 0.2 };
+
+const textShown = { opacity: 1, transform: "scale(1)", filter: "blur(0px)" };
+const textHidden = { opacity: 0, transform: "scale(0.9)", filter: "blur(2px)" };
+
+// `instant` swaps without a morph: the announcement brings its own entrance.
+const textMorphVariants: Variants = {
+	initial: (instant: boolean) => (instant ? textShown : textHidden),
+	animate: textShown,
+	exit: (instant: boolean) =>
+		instant ? { opacity: 0, transition: { duration: 0 } } : textHidden,
+};
 
 type UserFooterProps = {
 	user: User | null;
@@ -43,19 +62,58 @@ export const UserFooter = ({ user }: UserFooterProps) => {
 	const downloaded = useUpdaterStore((s) => s.downloaded);
 	const total = useUpdaterStore((s) => s.total);
 	const downloadAndInstall = useUpdaterStore((s) => s.downloadAndInstall);
+	const announcementDismissed = useUpdaterStore((s) => s.announcementDismissed);
+	const dismissAnnouncement = useUpdaterStore((s) => s.dismissAnnouncement);
+	const installFailed = useUpdaterStore((s) => s.installFailed);
+	const [announceReady, setAnnounceReady] = useState(false);
+	const [failureDismissed, setFailureDismissed] = useState(false);
 
-	const updatePending =
-		updateStatus === "available" ||
-		updateStatus === "downloading" ||
-		updateStatus === "installing";
+	const updateInstalled = updateStatus === "installed";
+	const updateFailed = updateStatus === "error" && installFailed;
 
 	const updateBusy =
-		updateStatus === "downloading" || updateStatus === "installing";
+		updateStatus === "downloading" ||
+		updateStatus === "installing" ||
+		updateInstalled;
+
+	const updatePending =
+		updateStatus === "available" || updateBusy || updateFailed;
+
+	const announcing = announceReady && updatePending && !announcementDismissed;
 
 	const downloadPercent =
 		total && total > 0
 			? Math.min(100, Math.round((downloaded / total) * 100))
 			: null;
+
+	const updateStateLabel = updateInstalled
+		? t("updater:installed")
+		: updateFailed
+			? t("updater:install_failed")
+			: updateStatus === "installing"
+				? t("updater:action_installing")
+				: downloadPercent === null
+					? t("updater:action_downloading")
+					: t("updater:action_downloading_percent", {
+							percent: downloadPercent,
+						});
+
+	const showFailure = updateFailed && !failureDismissed;
+	const showUpdateState = updateBusy || showFailure;
+	const indicatorKey = updateInstalled
+		? "installed"
+		: updateFailed
+			? "failed"
+			: "progress";
+	const statusKey = showUpdateState
+		? updateStatus === "error"
+			? "failed"
+			: updateStatus
+		: announcing
+			? "announcement"
+			: "discovery";
+	const instantTextSwap = statusKey === "announcement";
+	const highlighted = announcing || showUpdateState;
 
 	const copyEndpointTicket = async () => {
 		try {
@@ -82,10 +140,40 @@ export const UserFooter = ({ user }: UserFooterProps) => {
 		invoke<boolean>("mdns_enabled_cmd").then(setMdnsEnabled);
 	}, []);
 
+	useEffect(() => {
+		if (updateStatus !== "available" || announcementDismissed) return;
+		const timeout = setTimeout(() => setAnnounceReady(true), ANNOUNCE_DELAY_MS);
+		return () => clearTimeout(timeout);
+	}, [updateStatus, announcementDismissed]);
+
+	useEffect(() => {
+		if (!updateFailed) return;
+		setFailureDismissed(false);
+		const timeout = setTimeout(
+			() => setFailureDismissed(true),
+			FAILURE_HOLD_MS,
+		);
+		return () => clearTimeout(timeout);
+	}, [updateFailed]);
+
+	const onMenuOpenChange = (open: boolean) => {
+		setMenuOpen(open);
+		if (!open) return;
+		if (updatePending) dismissAnnouncement();
+		if (updateFailed) setFailureDismissed(true);
+	};
+
 	return (
 		<TooltipProvider delayDuration={1000} skipDelayDuration={500}>
-			<DropdownMenu modal={false} open={menuOpen} onOpenChange={setMenuOpen}>
-				<DropdownMenuTrigger className="group">
+			<DropdownMenu
+				modal={false}
+				open={menuOpen}
+				onOpenChange={onMenuOpenChange}
+			>
+				<DropdownMenuTrigger
+					className="group"
+					data-announce={highlighted || undefined}
+				>
 					<div className="absolute bottom-0 w-full px-1">
 						<div
 							className={cn(
@@ -96,14 +184,56 @@ export const UserFooter = ({ user }: UserFooterProps) => {
 							)}
 						>
 							<div className="flex flex-1 flex-row items-center gap-x-1">
-								<DicebearAvatar
-									seed={user?.endpointId}
-									className="h-10 w-10 transition-transform [transition-timing-function:var(--ease-out-cubic)] group-hover:scale-80 group-data-[state=open]:scale-80"
-								/>
+								<div className="relative h-10 w-10 shrink-0 transition-transform [transition-timing-function:var(--ease-out-cubic)] group-hover:scale-80 group-data-[state=open]:scale-80 group-data-announce:scale-80">
+									<DicebearAvatar
+										seed={user?.endpointId}
+										className="h-10 w-10"
+									/>
+									<AnimatePresence>
+										{showUpdateState && (
+											<motion.div
+												aria-hidden
+												initial={{ opacity: 0 }}
+												animate={{ opacity: 1 }}
+												exit={{ opacity: 0 }}
+												transition={{ duration: 0.15 }}
+												className="absolute inset-0 flex items-center justify-center rounded-full bg-black/30 text-white"
+											>
+												<AnimatePresence mode="popLayout" initial={false}>
+													<motion.span
+														key={indicatorKey}
+														variants={morphVariants}
+														initial="initial"
+														animate="animate"
+														exit="exit"
+														transition={MORPH_TRANSITION}
+														className="flex"
+													>
+														{updateInstalled ? (
+															<HeroIcon
+																name="check"
+																iconStyle="micro"
+																className="size-5"
+															/>
+														) : updateFailed ? (
+															<HeroIcon
+																name="close"
+																iconStyle="micro"
+																className="size-5"
+															/>
+														) : (
+															<Spinner className="size-5" />
+														)}
+													</motion.span>
+												</AnimatePresence>
+											</motion.div>
+										)}
+									</AnimatePresence>
+								</div>
 								<div className="relative flex flex-col">
 									<Tooltip>
 										<TooltipTrigger asChild>
-											<p className="absolute max-w-[128px] translate-x-1 truncate text-sm transition-transform [transition-timing-function:var(--ease-out-cubic)] group-hover:-translate-x-0 group-hover:-translate-y-2 group-hover:text-xs group-data-[state=open]:-translate-x-0 group-data-[state=open]:-translate-y-2 group-data-[state=open]:text-xs">
+											<p className="absolute max-w-[128px] translate-x-1 truncate text-sm transition-transform [transition-timing-function:var(--ease-out-cubic)] group-hover:-translate-x-0 group-hover:-translate-y-2 group-hover:text-xs group-data-[state=open]:-translate-x-0 group-data-announce:-translate-x-0 group-data-[state=open]:-translate-y-2 group-data-announce:-translate-y-2 group-data-[state=open]:text-xs group-data-announce:text-xs">
 												{user?.name}
 											</p>
 										</TooltipTrigger>
@@ -111,12 +241,46 @@ export const UserFooter = ({ user }: UserFooterProps) => {
 											<p>{user?.name}</p>
 										</TooltipContent>
 									</Tooltip>
-									<p className="translate-y-2 text-muted text-sm opacity-0 transition-opacity [transition-timing-function:var(--ease-out-cubic)] group-hover:text-xs group-hover:opacity-100 group-data-[state=open]:text-xs group-data-[state=open]:opacity-100">
-										{t(
-											mdnsEnabled
-												? "discovery:discoverable"
-												: "discovery:contacts_only",
-										)}
+									<p className="translate-y-2 text-muted text-sm opacity-0 transition-opacity [transition-timing-function:var(--ease-out-cubic)] group-hover:text-xs group-hover:opacity-100 group-data-[state=open]:text-xs group-data-announce:text-xs group-data-[state=open]:opacity-100 group-data-announce:opacity-100">
+										<AnimatePresence
+											mode="popLayout"
+											initial={false}
+											custom={instantTextSwap}
+										>
+											<motion.span
+												key={statusKey}
+												custom={instantTextSwap}
+												variants={textMorphVariants}
+												initial="initial"
+												animate="animate"
+												exit="exit"
+												transition={MORPH_TRANSITION}
+												className="inline-block origin-left"
+											>
+												{showUpdateState ? (
+													<span className="tabular-nums">
+														{updateStateLabel}
+													</span>
+												) : announcing ? (
+													<ColorRevealText
+														band="6em"
+														duration={1100}
+														delay={85}
+														className="font-medium"
+													>
+														{t("updater:announcement", {
+															version: updateVersion,
+														})}
+													</ColorRevealText>
+												) : (
+													t(
+														mdnsEnabled
+															? "discovery:discoverable"
+															: "discovery:contacts_only",
+													)
+												)}
+											</motion.span>
+										</AnimatePresence>
 									</p>
 								</div>
 							</div>
@@ -174,17 +338,11 @@ export const UserFooter = ({ user }: UserFooterProps) => {
 									className="h-4 w-4 text-foreground"
 									iconStyle="micro"
 								/>
-								{updateStatus === "installing"
-									? t("updater:action_installing")
-									: updateStatus === "downloading"
-										? downloadPercent === null
-											? t("updater:action_downloading")
-											: t("updater:action_downloading_percent", {
-													percent: downloadPercent,
-												})
-										: t("updater:action_update_now", {
-												version: updateVersion,
-											})}
+								{updateBusy
+									? updateStateLabel
+									: t("updater:action_update_now", {
+											version: updateVersion,
+										})}
 							</DropdownMenuItem>
 						</>
 					)}
