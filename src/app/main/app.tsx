@@ -275,60 +275,64 @@ export const Layout = ({ dragging }: { dragging: boolean }) => {
 				initial="initial"
 				animate="animate"
 				exit="exit"
-				className={cn("h-full transition-opacity", dragging && "opacity-20!")}
+				className="h-full"
 			>
-				<TesterSwitch>
-					<Sidebar user={user}>
-						<SidebarItem
-							active={location.pathname === "/"}
-							icon={{ name: "arrows-up-down", iconStyle: "micro" }}
-							onClick={() => navigate("/")}
-						>
-							{t("transfers")}
-						</SidebarItem>
-						<SidebarItem
-							active={location.pathname === "/parcels"}
-							customIcon={<ParcelIcon />}
-							onClick={() => navigate("/parcels")}
-						>
-							{t("parcels")}
-						</SidebarItem>
-						<SidebarItem
-							active={location.pathname === "/peers"}
-							icon={{ name: "computer-desktop", iconStyle: "micro" }}
-							onClick={() => navigate("/peers")}
-						>
-							{t("devices")}
-						</SidebarItem>
-					</Sidebar>
-					<Sidebar user={user}>
-						<SidebarTitle className="px-2">Zephyr</SidebarTitle>
-						<SidebarItem
-							active={location.pathname === "/"}
-							icon={{ name: "arrows-up-down", iconStyle: "micro" }}
-							onClick={() => navigate("/")}
-							className="px-4!"
-						>
-							{t("transfers")}
-						</SidebarItem>
-						<SidebarItem
-							active={location.pathname === "/parcels"}
-							customIcon={<ParcelIcon />}
-							onClick={() => navigate("/parcels")}
-							className="px-4!"
-						>
-							{t("parcels")}
-						</SidebarItem>
-						<SidebarItem
-							active={location.pathname === "/peers"}
-							icon={{ name: "computer-desktop", iconStyle: "micro" }}
-							onClick={() => navigate("/peers")}
-							className="px-4!"
-						>
-							{t("devices")}
-						</SidebarItem>
-					</Sidebar>
-				</TesterSwitch>
+				<div
+					className={cn("h-full transition-opacity", dragging && "opacity-20!")}
+				>
+					<TesterSwitch>
+						<Sidebar user={user}>
+							<SidebarItem
+								active={location.pathname === "/"}
+								icon={{ name: "arrows-up-down", iconStyle: "micro" }}
+								onClick={() => navigate("/")}
+							>
+								{t("transfers")}
+							</SidebarItem>
+							<SidebarItem
+								active={location.pathname === "/parcels"}
+								customIcon={<ParcelIcon />}
+								onClick={() => navigate("/parcels")}
+							>
+								{t("parcels")}
+							</SidebarItem>
+							<SidebarItem
+								active={location.pathname === "/peers"}
+								icon={{ name: "computer-desktop", iconStyle: "micro" }}
+								onClick={() => navigate("/peers")}
+							>
+								{t("devices")}
+							</SidebarItem>
+						</Sidebar>
+						<Sidebar user={user}>
+							<SidebarTitle className="px-2">Zephyr</SidebarTitle>
+							<SidebarItem
+								active={location.pathname === "/"}
+								icon={{ name: "arrows-up-down", iconStyle: "micro" }}
+								onClick={() => navigate("/")}
+								className="px-4!"
+							>
+								{t("transfers")}
+							</SidebarItem>
+							<SidebarItem
+								active={location.pathname === "/parcels"}
+								customIcon={<ParcelIcon />}
+								onClick={() => navigate("/parcels")}
+								className="px-4!"
+							>
+								{t("parcels")}
+							</SidebarItem>
+							<SidebarItem
+								active={location.pathname === "/peers"}
+								icon={{ name: "computer-desktop", iconStyle: "micro" }}
+								onClick={() => navigate("/peers")}
+								className="px-4!"
+							>
+								{t("devices")}
+							</SidebarItem>
+						</Sidebar>
+					</TesterSwitch>
+				</div>
 			</motion.div>
 			<motion.div
 				layoutId="main-app-content"
