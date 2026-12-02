@@ -19,6 +19,10 @@ import {
 	DeviceInviteDrawer,
 	type DeviceInviteHandles,
 } from "@/components/main/device-invite-drawer";
+import {
+	PeerSelectionProvider,
+	usePeerSelection,
+} from "@/components/main/peer-selection";
 import { PeerWideCard } from "@/components/main/peer-wide-card";
 import { DataTable } from "@/components/main/table";
 import { RefreshDiscoveryButton } from "@/components/refresh-discovery-button";
@@ -28,6 +32,7 @@ import { hydrateFamilyStore, useFamilyDevices } from "@/lib/store/family";
 import { shareDrawerAtom } from "@/lib/store/jotai";
 import {
 	hydratePeerStore,
+	setPeerAlias,
 	useNearbyPeers,
 	usePeerStore,
 } from "@/lib/store/peers";
@@ -132,7 +137,7 @@ export const PeersPage = () => {
 
 	const onRemoveContact = async (id: string) => {
 		try {
-			const patch = { kind: "stranger" };
+			const patch = { kind: "stranger", trustLevel: "untrusted" };
 			const updated = await invoke<Peer>("update_peer", { id, patch });
 			usePeerStore.getState().setPeerData(updated.endpointId, updated);
 			queryClient.invalidateQueries({ queryKey: ["contacts"] });
@@ -166,6 +171,14 @@ export const PeersPage = () => {
 		}
 	};
 
+	const clearAlias = async (endpointId: string) => {
+		try {
+			await setPeerAlias(endpointId, null);
+		} catch (e) {
+			toastError(e, "errors:error_updating_contact");
+		}
+	};
+
 	const onToggleTrust = async (id: string, currentTrust: TrustLevel) => {
 		try {
 			const patch = {
@@ -185,16 +198,27 @@ export const PeersPage = () => {
 		return [nearbyPeers, []];
 	}, [nearbyPeers]);
 
+	const orderedIds = useMemo(
+		() => [
+			...devices.map((device) => device.peer.endpointId),
+			...(contacts ?? []).map((contact) => contact.endpointId),
+		],
+		[devices, contacts],
+	);
+	const rowSelection = usePeerSelection(orderedIds);
+
 	const columns = createColumns(t, {
 		onSend,
 		onRemoveContact,
 		onToggleTrust,
+		onClearAlias: (peer) => clearAlias(peer.endpointId),
 		onAddToPersonal,
 	});
 
 	const deviceColumns = createDeviceColumns(t, {
 		onSend: onSendDevice,
 		onRemove: onRemoveDevice,
+		onClearAlias: (device) => clearAlias(device.peer.endpointId),
 	});
 
 	// @ts-expect-error
@@ -322,28 +346,43 @@ export const PeersPage = () => {
 					</section>
 				)
 			)}
-			{devices.length > 0 && (
-				<section className="px-2">
-					<div className="mb-4 flex items-center justify-between">
-						<h2 className="font-bold text-xl">{t("my_devices")}</h2>
-						<RefreshDiscoveryButton />
-					</div>
-					<DataTable columns={deviceColumns} data={devices} />
-				</section>
-			)}
-			{contacts && contacts.length > 0 && (
-				<section className="px-2">
-					<h2 className="mb-4 font-bold text-xl">{t("contacts")}</h2>
-					<DataTable
-						columns={columns}
-						data={contacts}
-						pagination
-						page={page}
-						pages={pages}
-						onPageChange={setPage}
-					/>
-				</section>
-			)}
+			<PeerSelectionProvider value={rowSelection}>
+				{devices.length > 0 && (
+					<section className="px-2">
+						<div className="mb-4 flex items-center justify-between">
+							<h2 className="font-bold text-xl">{t("my_devices")}</h2>
+							<RefreshDiscoveryButton />
+						</div>
+						<DataTable
+							columns={deviceColumns}
+							data={devices}
+							onRowClick={(device) =>
+								rowSelection.select(device.peer.endpointId)
+							}
+							isRowSelected={(device) =>
+								rowSelection.selectedId === device.peer.endpointId
+							}
+						/>
+					</section>
+				)}
+				{contacts && contacts.length > 0 && (
+					<section className="px-2">
+						<h2 className="mb-4 font-bold text-xl">{t("contacts")}</h2>
+						<DataTable
+							columns={columns}
+							data={contacts}
+							onRowClick={(contact) => rowSelection.select(contact.endpointId)}
+							isRowSelected={(contact) =>
+								rowSelection.selectedId === contact.endpointId
+							}
+							pagination
+							page={page}
+							pages={pages}
+							onPageChange={setPage}
+						/>
+					</section>
+				)}
+			</PeerSelectionProvider>
 			<DeviceInviteDrawer ref={deviceDrawerRef} />
 		</div>
 	);

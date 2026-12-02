@@ -16,6 +16,9 @@
 	"clipboard_max_size": "Tamaño máximo",
 	"clipboard_max_size_description": "Las copias más grandes que esto no se sincronizan.",
 	"clipboard_max_size_warning": "Los límites grandes ralentizan cada copia y consumen memoria en el dispositivo que envía. Para archivos grandes es mejor usar el envío normal.",
+	"contacts_section": "Contactos",
+	"contacts_sync": "Sincronizar contactos",
+	"contacts_sync_description": "Mantén iguales tus contactos, contactos de confianza y personas bloqueadas en todos tus dispositivos.",
 	"startup_section": "Inicio",
 	"launch_at_login": "Abrir al iniciar sesión",
 	"launch_at_login_description": "Abre Zephyr en segundo plano al iniciar sesión, para que tus dispositivos y contactos puedan encontrarte al instante."

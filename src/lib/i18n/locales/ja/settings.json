@@ -16,6 +16,9 @@
 	"clipboard_max_size": "最大サイズ",
 	"clipboard_max_size_description": "これを超えるコピーは同期されません。",
 	"clipboard_max_size_warning": "上限を大きくすると、コピーのたびに時間がかかり、送信側のデバイスのメモリも消費します。大きなファイルには共有機能の方が向いています。",
+	"contacts_section": "連絡先",
+	"contacts_sync": "連絡先の同期",
+	"contacts_sync_description": "連絡先、信頼済みの連絡先、ブロックした相手をすべてのデバイスで同じに保ちます。",
 	"startup_section": "起動",
 	"launch_at_login": "ログイン時に開く",
 	"launch_at_login_description": "サインイン時に Zephyr をバックグラウンドで起動し、デバイスや連絡先からすぐに届くようにします。"

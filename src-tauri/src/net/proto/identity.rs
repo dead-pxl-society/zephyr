@@ -12,6 +12,7 @@ use crate::{
     db::model::user::User,
     error::Result,
     net::proto::{read_prefixed_bytes, write_prefixed_bytes},
+    util::local_user::LocalUser,
 };
 
 pub const INFO_ALPN: &[u8] = b"zephyr/info/0";
@@ -27,7 +28,7 @@ pub enum IdentityMessage {
 
 #[derive(Debug, Clone)]
 pub struct IdentityProtocol {
-    user: User,
+    user: LocalUser,
     sender: mpsc::Sender<IdentityMessage>,
     pub(crate) pool: ConnectionPool,
 }
@@ -48,7 +49,7 @@ impl ProtocolHandler for IdentityProtocol {
                 })
                 .await;
 
-            write_prefixed_bytes(&mut send, &self.user.to_bytes()).await?;
+            write_prefixed_bytes(&mut send, &self.user.get().to_bytes()).await?;
             send.finish()?;
         }
 
@@ -57,7 +58,11 @@ impl ProtocolHandler for IdentityProtocol {
 }
 
 impl IdentityProtocol {
-    pub fn new(user: User, sender: mpsc::Sender<IdentityMessage>, pool: ConnectionPool) -> Self {
+    pub fn new(
+        user: LocalUser,
+        sender: mpsc::Sender<IdentityMessage>,
+        pool: ConnectionPool,
+    ) -> Self {
         Self { user, sender, pool }
     }
 
@@ -67,7 +72,7 @@ impl IdentityProtocol {
         let remote_user = tokio::time::timeout(REQUEST_TIMEOUT, async {
             let (mut send, mut recv) = connection.open_bi().await?;
 
-            write_prefixed_bytes(&mut send, &self.user.to_bytes()).await?;
+            write_prefixed_bytes(&mut send, &self.user.get().to_bytes()).await?;
             send.finish()?;
 
             let remote_bytes = read_prefixed_bytes(&mut recv).await?;

@@ -110,9 +110,8 @@ fn spawn_mdns_event_handler(
                             peer_cache.upsert(&ephemeral).await
                             && should_emit_enrich
                         {
-                            if let Some(db_peer) = &stored_ephemeral.peer
-                                && db_peer.name.is_none()
-                            {
+                            // Also for known peers: their name may have changed while away.
+                            if stored_ephemeral.peer.is_some() {
                                 let exchange_app = app_handle.clone();
                                 tauri::async_runtime::spawn(exchange_identity(exchange_app, addr));
                             }

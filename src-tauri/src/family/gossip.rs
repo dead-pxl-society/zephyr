@@ -10,7 +10,7 @@ use sha2::{Digest, Sha256};
 use xxhash_rust::xxh3::xxh3_128;
 
 use crate::{
-    db::model::config::ConfigEntry,
+    db::model::{config::ConfigEntry, contact_sync::ContactEntry},
     error::{Error, Result},
     family::{now_ms, roster::SignedRoster},
     util::device::Platform,
@@ -19,6 +19,7 @@ use crate::{
 const GOSSIP_SIGN_DOMAIN: &[u8] = b"zephyr/family/msg/0";
 const CLIPBOARD_KEY_DOMAIN: &[u8] = b"zephyr/family/clip/0";
 const CONFIG_KEY_DOMAIN: &[u8] = b"zephyr/family/config/0";
+const CONTACTS_KEY_DOMAIN: &[u8] = b"zephyr/family/contacts/0";
 
 #[derive(Debug, Serialize, Deserialize)]
 pub enum GossipPayload {
@@ -44,6 +45,9 @@ pub enum GossipPayload {
         sealed: Sealed,
     },
     Config {
+        sealed: Sealed,
+    },
+    Contacts {
         sealed: Sealed,
     },
 }
@@ -98,6 +102,15 @@ fn config_key(epoch_secret: &[u8; 32]) -> [u8; 32] {
 
 fn config_cipher(epoch_secret: &[u8; 32]) -> Result<XChaCha20Poly1305> {
     XChaCha20Poly1305::new_from_slice(&config_key(epoch_secret)).map_err(|_| Error::ConfigCrypto)
+}
+
+fn contacts_cipher(epoch_secret: &[u8; 32]) -> Result<XChaCha20Poly1305> {
+    let mut hasher = Sha256::new();
+    hasher.update(CONTACTS_KEY_DOMAIN);
+    hasher.update(epoch_secret);
+    let key: [u8; 32] = hasher.finalize().into();
+
+    XChaCha20Poly1305::new_from_slice(&key).map_err(|_| Error::ContactsCrypto)
 }
 
 /// Filenames live in here rather than beside the ciphertext so they stay sealed.
@@ -181,6 +194,33 @@ pub fn open_config(sealed: &Sealed, epoch_secret: &[u8; 32]) -> Result<Vec<Confi
     let plaintext = cipher
         .decrypt(&XNonce::from(sealed.nonce), &sealed.ciphertext[..])
         .map_err(|_| Error::ConfigCrypto)?;
+
+    Ok(postcard::from_bytes(&plaintext)?)
+}
+
+pub fn seal_contacts(entries: &[ContactEntry], epoch_secret: &[u8; 32]) -> Result<GossipPayload> {
+    let cipher = contacts_cipher(epoch_secret)?;
+    let nonce = XNonce::generate();
+
+    let plaintext = postcard::to_stdvec(entries)?;
+    let ciphertext = cipher
+        .encrypt(&nonce, plaintext.as_slice())
+        .map_err(|_| Error::ContactsCrypto)?;
+
+    Ok(GossipPayload::Contacts {
+        sealed: Sealed {
+            nonce: nonce.into(),
+            ciphertext,
+        },
+    })
+}
+
+pub fn open_contacts(sealed: &Sealed, epoch_secret: &[u8; 32]) -> Result<Vec<ContactEntry>> {
+    let cipher = contacts_cipher(epoch_secret)?;
+
+    let plaintext = cipher
+        .decrypt(&XNonce::from(sealed.nonce), &sealed.ciphertext[..])
+        .map_err(|_| Error::ContactsCrypto)?;
 
     Ok(postcard::from_bytes(&plaintext)?)
 }
@@ -357,6 +397,78 @@ mod tests {
             postcard::to_stdvec(&GossipPayload::Clipboard { stamp: 1, sealed }).unwrap()[0],
             4
         );
+
+        let sealed = Sealed {
+            nonce: [0u8; 24],
+            ciphertext: vec![1],
+        };
+        assert_eq!(
+            postcard::to_stdvec(&GossipPayload::Config { sealed }).unwrap()[0],
+            5
+        );
+
+        let sealed = Sealed {
+            nonce: [0u8; 24],
+            ciphertext: vec![1],
+        };
+        assert_eq!(
+            postcard::to_stdvec(&GossipPayload::Contacts { sealed }).unwrap()[0],
+            6
+        );
+    }
+
+    fn contact_entries() -> Vec<ContactEntry> {
+        let endpoint_id = SecretKey::generate().public();
+        vec![ContactEntry {
+            endpoint_id,
+            contact: true,
+            trust_level: crate::db::model::peer::TrustLevel::Trusted,
+            alias: Some("Ada".to_string()),
+            name: Some("Ada Lovelace".to_string()),
+            platform: Some(Platform::Macos),
+            ticket: iroh_tickets::endpoint::EndpointTicket::from(iroh::EndpointAddr::from(
+                endpoint_id,
+            )),
+            stamp: 7,
+            author: SecretKey::generate().public(),
+        }]
+    }
+
+    #[test]
+    fn contacts_seal_roundtrip() {
+        let secret = [9u8; 32];
+        let entries = contact_entries();
+
+        let GossipPayload::Contacts { sealed } = seal_contacts(&entries, &secret).unwrap() else {
+            panic!("expected a contacts payload");
+        };
+
+        assert!(!sealed.ciphertext.windows(3).any(|w| w == b"Ada"));
+        assert_eq!(open_contacts(&sealed, &secret).unwrap(), entries);
+        assert!(open_contacts(&sealed, &[8u8; 32]).is_err());
+
+        let mut tampered = sealed;
+        tampered.ciphertext[0] ^= 1;
+        assert!(open_contacts(&tampered, &secret).is_err());
+    }
+
+    #[test]
+    fn contacts_key_is_independent() {
+        let secret = [9u8; 32];
+
+        let GossipPayload::Contacts { sealed } =
+            seal_contacts(&contact_entries(), &secret).unwrap()
+        else {
+            panic!("expected a contacts payload");
+        };
+        assert!(open_config(&sealed, &secret).is_err());
+        assert!(open_clipboard(&sealed, &secret).is_err());
+
+        let GossipPayload::Config { sealed } = seal_config(&config_entries(), &secret).unwrap()
+        else {
+            panic!("expected a config payload");
+        };
+        assert!(open_contacts(&sealed, &secret).is_err());
     }
 
     #[test]

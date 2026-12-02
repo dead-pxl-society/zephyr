@@ -29,6 +29,7 @@
 	"file_no_longer_available": "文件已不可用",
 	"file_open_error": "无法打开文件",
 	"error_updating_clipboard_settings": "更新剪贴板设置时出错",
+	"error_updating_contact_settings": "更新联系人设置时出错",
 	"blocking_peer": "无法屏蔽该对端",
 	"unblocking_peer": "无法取消屏蔽该对端",
 	"error_pairing_device": "无法与此设备配对",

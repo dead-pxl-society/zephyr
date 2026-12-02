@@ -8,7 +8,7 @@ use crate::{
         DeviceInviteRequest, DevicePairingEvent, DevicePairingType, FamilyLeftEvent,
         FamilyLeftReason,
     },
-    family::api::build_family_view,
+    family::{api::build_family_view, contacts},
     net::proto::device::DeviceMessage,
     state::AppState,
     util::peer_cache::refresh_nearby,
@@ -103,6 +103,9 @@ pub(crate) async fn handle_device_messages(
                 if let Ok(config) = ConfigController::state(state.db()).await {
                     publish_config(&app, &config);
                 }
+            }
+            DeviceMessage::ContactsChanged(applied) => {
+                contacts::on_applied(&app, applied).await;
             }
             DeviceMessage::RosterAdopted => {
                 if let Some(runtime) = state.family_runtime() {

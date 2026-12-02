@@ -2,6 +2,7 @@ use iroh::{EndpointAddr, EndpointId};
 use iroh_tickets::endpoint::EndpointTicket;
 use surrealdb::{Surreal, engine::local::Db};
 use surrealitos::SurrealId;
+use tauri::Emitter;
 
 use crate::{
     AppState,
@@ -13,6 +14,7 @@ use crate::{
         },
     },
     error::{Error, Result},
+    family::{api::build_family_view, contacts::record_local_change},
     net::node::Node,
     util::peer_cache::refresh_nearby,
 };
@@ -126,6 +128,7 @@ pub async fn add_contact(
         return Err(Error::MissingPeerIdentifier);
     };
 
+    record_local_change(&state, &peer).await;
     refresh_nearby(&app).await;
 
     Ok(peer)
@@ -141,7 +144,49 @@ pub async fn update_peer(
     let db = state.db();
     let peer = PeerController::update(db, &id, &patch).await?;
 
+    if patch.kind.is_some() || patch.trust_level.is_some() {
+        record_local_change(&state, &peer).await;
+    }
     refresh_nearby(&app).await;
+
+    Ok(peer)
+}
+
+const MAX_ALIAS_CHARS: usize = 64;
+
+fn normalize_alias(alias: Option<String>) -> Option<String> {
+    let alias = alias?;
+    let trimmed: String = alias.trim().chars().take(MAX_ALIAS_CHARS).collect();
+    (!trimmed.is_empty()).then_some(trimmed)
+}
+
+#[tauri::command]
+pub async fn set_peer_alias(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, AppState>,
+    endpoint_id: EndpointId,
+    alias: Option<String>,
+) -> Result<Peer> {
+    let db = state.db();
+    let peer = PeerController::get_by_endpoint_id(db, endpoint_id)
+        .await?
+        .ok_or(Error::UnknownPeer)?;
+
+    let alias = normalize_alias(alias);
+    if peer.alias == alias {
+        return Ok(peer);
+    }
+
+    let peer = PeerController::set_alias(db, &peer, alias).await?;
+
+    record_local_change(&state, &peer).await;
+    refresh_nearby(&app).await;
+
+    if peer.kind == PeerKind::Device
+        && let Ok(Some(view)) = build_family_view(&app).await
+    {
+        let _ = app.emit("family_updated", view);
+    }
 
     Ok(peer)
 }
@@ -187,6 +232,8 @@ pub async fn block_peer(
         node.disconnect(endpoint_id).await;
     }
 
+    record_local_change(&state, &peer).await;
+
     Ok(peer)
 }
 
@@ -203,6 +250,7 @@ pub async fn unblock_peer(
 
     let peer = PeerController::set_blocked(db, &peer.id.to_string(), false).await?;
 
+    record_local_change(&state, &peer).await;
     refresh_nearby(&app).await;
 
     Ok(peer)
@@ -228,7 +276,24 @@ pub async fn add_contact_by_ticket_cmd(
     let node = state.node()?;
     let peer = add_contact_by_ticket(&node, state.db(), ticket).await?;
 
+    record_local_change(&state, &peer).await;
     refresh_nearby(&app).await;
 
     Ok(peer)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn alias_is_trimmed_and_blank_clears() {
+        assert_eq!(normalize_alias(Some("  Ada  ".into())), Some("Ada".into()));
+        assert_eq!(normalize_alias(Some("   ".into())), None);
+        assert_eq!(normalize_alias(None), None);
+        assert_eq!(
+            normalize_alias(Some("é".repeat(100))).map(|a| a.chars().count()),
+            Some(MAX_ALIAS_CHARS)
+        );
+    }
 }

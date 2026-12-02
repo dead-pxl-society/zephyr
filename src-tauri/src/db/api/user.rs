@@ -7,6 +7,7 @@ use crate::{
         Controller,
         user::{NewUser, User, UserController, UserPatch},
     },
+    discovery::identity::schedule_name_push,
     error::Result,
 };
 
@@ -24,12 +25,22 @@ pub async fn update_user(db: &Surreal<Db>, id: &SurrealId, patch: &UserPatch) ->
 
 #[tauri::command]
 pub async fn update_user_cmd(
+    app: tauri::AppHandle,
     id: SurrealId,
     patch: UserPatch,
     state: tauri::State<'_, AppState>,
 ) -> Result<User> {
     let db = state.db();
-    update_user(db, &id, &patch).await
+    let user = update_user(db, &id, &patch).await?;
+
+    if state
+        .local_user()
+        .is_some_and(|local| local.set(user.clone()))
+    {
+        schedule_name_push(&app);
+    }
+
+    Ok(user)
 }
 
 #[tauri::command]

@@ -29,6 +29,7 @@
 	"file_no_longer_available": "Файл больше недоступен",
 	"file_open_error": "Не удалось открыть файл",
 	"error_updating_clipboard_settings": "Не удалось обновить настройки буфера обмена",
+	"error_updating_contact_settings": "Произошла ошибка при обновлении настроек контактов",
 	"blocking_peer": "Не удалось заблокировать узел",
 	"unblocking_peer": "Не удалось разблокировать узел",
 	"error_pairing_device": "Не удалось выполнить сопряжение с этим устройством",

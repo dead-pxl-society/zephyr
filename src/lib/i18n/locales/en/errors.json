@@ -29,6 +29,7 @@
 	"file_no_longer_available": "File is no longer available",
 	"file_open_error": "Couldn't open file",
 	"error_updating_clipboard_settings": "An error occurred while updating clipboard settings",
+	"error_updating_contact_settings": "An error occurred while updating contact settings",
 	"blocking_peer": "Unable to block peer",
 	"unblocking_peer": "Unable to unblock peer",
 	"error_pairing_device": "Unable to pair with this device",

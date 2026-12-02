@@ -23,17 +23,21 @@ use crate::{
     db::{
         api::config::publish_config,
         model::{
+            Controller,
             config::{ConfigController, ConfigEntry},
+            contact_sync::ContactEntry,
             family::{FamilyController, FamilyPatch, FamilyState},
+            peer::{PeerController, PeerKind, PeerPatch},
         },
     },
     error::{Error, Result},
     events::{DevicePresenceEvent, DevicePresenceType, FamilyLeftEvent, FamilyLeftReason},
     family::{
-        AdoptContext, Evaluation, apply_state, evaluate_roster, family_topic, generate_secret,
+        AdoptContext, Evaluation, apply_state, contacts, evaluate_roster, family_topic,
+        generate_secret,
         gossip::{
             ClipboardBody, FamilyGossip, GossipPayload, Sealed, next_stamp, open_clipboard,
-            open_config, seal_clipboard, seal_config, should_apply,
+            open_config, open_contacts, seal_clipboard, seal_config, seal_contacts, should_apply,
         },
         now_ms,
         roster::{RosterDoc, SignedRoster},
@@ -45,7 +49,7 @@ use crate::{
         util::{get_export_path, paths_to_data_sources},
     },
     state::AppState,
-    util::peer_cache::refresh_nearby,
+    util::{local_user::LocalUser, peer_cache::refresh_nearby},
 };
 
 const HEARTBEAT_INTERVAL: std::time::Duration = std::time::Duration::from_secs(30);
@@ -78,7 +82,7 @@ pub struct FamilyRuntime {
     endpoint: Endpoint,
     device: DeviceProtocol,
     memory_lookup: MemoryLookup,
-    user_name: String,
+    user: LocalUser,
     topic: Mutex<Option<TopicHandle>>,
     presence: DashMap<PublicKey, u64>, // last heard, ms since epoch
     clip: ClipboardBlobs,
@@ -94,7 +98,7 @@ impl FamilyRuntime {
         endpoint: Endpoint,
         device: DeviceProtocol,
         memory_lookup: MemoryLookup,
-        user_name: String,
+        user: LocalUser,
         clip: ClipboardBlobs,
     ) -> Arc<Self> {
         Arc::new(Self {
@@ -104,7 +108,7 @@ impl FamilyRuntime {
             endpoint,
             device,
             memory_lookup,
-            user_name,
+            user,
             topic: Mutex::new(None),
             presence: DashMap::new(),
             clip,
@@ -118,6 +122,10 @@ impl FamilyRuntime {
     /// kicked). Dialing offline members costs a connect timeout each, which is
     /// why the sync must not gate the join. Then keep a maintenance loop running.
     pub async fn startup(self: Arc<Self>) {
+        if let Err(e) = contacts::bootstrap(&self.db, self.endpoint.id()).await {
+            eprintln!("[contacts] bootstrap failed: {e}");
+        }
+
         if let Ok(Some(_)) = FamilyController::get_one(&self.db).await {
             if let Err(e) = self.ensure_topic().await {
                 eprintln!("[family] failed to join topic: {e}");
@@ -130,7 +138,7 @@ impl FamilyRuntime {
                     eprintln!("[family] failed to rotate topic after sync: {e}");
                 }
 
-                self.sync_config_with_members().await;
+                self.sync_shared_with_members().await;
             }
         }
 
@@ -235,7 +243,7 @@ impl FamilyRuntime {
                 }
             }
 
-            self.sync_config_with_members().await;
+            self.sync_shared_with_members().await;
 
             self.settle_pending_kicks(&row.pending_kicks).await;
             self.prune_previous_families(&row).await;
@@ -416,7 +424,7 @@ impl FamilyRuntime {
             if let Err(e) = runtime.ensure_topic().await {
                 eprintln!("[family] failed to rotate topic after refresh sync: {e}");
             }
-            runtime.sync_config_with_members().await;
+            runtime.sync_shared_with_members().await;
         });
 
         let runtime = self.clone();
@@ -446,7 +454,7 @@ impl FamilyRuntime {
 
     fn hello_payload(&self, epoch: u64) -> GossipPayload {
         GossipPayload::Hello {
-            name: self.user_name.clone(),
+            name: self.user.name(),
             platform: crate::util::device::get_platform(),
             epoch,
         }
@@ -576,7 +584,48 @@ impl FamilyRuntime {
         publish_config(&self.app, &config);
     }
 
-    async fn sync_config_with_members(&self) {
+    pub async fn broadcast_contacts(&self, entries: &[ContactEntry]) {
+        if entries.is_empty() || !self.app.state::<AppState>().contacts_sync() {
+            return;
+        }
+
+        let handle = self.topic.lock().await;
+        let Some(handle) = handle.as_ref() else {
+            return;
+        };
+
+        let payload = match seal_contacts(entries, &handle.epoch_secret) {
+            Ok(payload) => payload,
+            Err(e) => {
+                eprintln!("[contacts] failed to seal payload: {e}");
+                return;
+            }
+        };
+
+        self.broadcast_on(&handle.sender, &handle.topic_id, payload)
+            .await;
+    }
+
+    async fn apply_contacts(&self, sealed: &Sealed, epoch_secret: &[u8; 32]) {
+        if !self.app.state::<AppState>().contacts_sync() {
+            return;
+        }
+
+        let entries = match open_contacts(sealed, epoch_secret) {
+            Ok(entries) => entries,
+            Err(e) => {
+                eprintln!("[contacts] failed to open payload: {e}");
+                return;
+            }
+        };
+
+        match contacts::apply_remote(&self.db, self.endpoint.id(), &entries).await {
+            Ok(applied) => contacts::on_applied(&self.app, applied).await,
+            Err(e) => eprintln!("[contacts] failed to apply payload: {e}"),
+        }
+    }
+
+    async fn sync_shared_with_members(&self) {
         let Ok(Some(row)) = FamilyController::get_one(&self.db).await else {
             return;
         };
@@ -588,19 +637,18 @@ impl FamilyRuntime {
                 continue;
             }
 
-            if let Err(e) = self.device.sync_config_with(member).await {
-                eprintln!("[config] sync with {member} failed: {e}");
-            }
+            sync_shared_with(&self.device, member).await;
         }
     }
 
-    fn spawn_config_sync(&self, member: PublicKey) {
+    fn spawn_shared_sync(&self, member: PublicKey) {
         let device = self.device.clone();
-        tokio::spawn(async move {
-            if let Err(e) = device.sync_config_with(member).await {
-                eprintln!("[config] sync with {member} failed: {e}");
-            }
-        });
+        tokio::spawn(async move { sync_shared_with(&device, member).await });
+    }
+
+    pub fn spawn_sync_with_members(self: &Arc<Self>) {
+        let runtime = self.clone();
+        tokio::spawn(async move { runtime.sync_shared_with_members().await });
     }
 
     async fn build_clipboard_body(
@@ -956,7 +1004,7 @@ impl FamilyRuntime {
                 );
                 if state.roster.contains(&id) {
                     self.mark_online(id);
-                    self.spawn_config_sync(id);
+                    self.spawn_shared_sync(id);
                 }
                 // Introduce ourselves so the newcomer marks us online quickly.
                 self.broadcast_on(sender, topic_id, self.hello_payload(state.epoch))
@@ -986,9 +1034,12 @@ impl FamilyRuntime {
 
                 match payload {
                     GossipPayload::Hello {
-                        epoch: their_epoch, ..
+                        name,
+                        epoch: their_epoch,
+                        ..
                     } => {
                         self.mark_online(from);
+                        self.update_device_name(from, name).await;
                         if their_epoch > state.epoch {
                             self.spawn_sync(from);
                         }
@@ -1016,6 +1067,10 @@ impl FamilyRuntime {
                     GossipPayload::Config { sealed } => {
                         self.mark_online(from);
                         self.apply_config(&sealed, &state.epoch_secret).await;
+                    }
+                    GossipPayload::Contacts { sealed } => {
+                        self.mark_online(from);
+                        self.apply_contacts(&sealed, &state.epoch_secret).await;
                     }
                 }
             }
@@ -1229,11 +1284,61 @@ impl FamilyRuntime {
         Ok(())
     }
 
+    pub async fn announce_name(&self) {
+        let Ok(Some(row)) = FamilyController::get_one(&self.db).await else {
+            return;
+        };
+
+        let handle = self.topic.lock().await;
+        let Some(handle) = handle.as_ref() else {
+            return;
+        };
+
+        self.broadcast_on(
+            &handle.sender,
+            &handle.topic_id,
+            self.hello_payload(row.epoch),
+        )
+        .await;
+    }
+
+    async fn update_device_name(&self, endpoint_id: PublicKey, name: String) {
+        let Ok(Some(peer)) = PeerController::get_by_endpoint_id(&self.db, endpoint_id).await else {
+            return;
+        };
+        if peer.kind != PeerKind::Device || peer.name.as_ref() == Some(&name) {
+            return;
+        }
+
+        let patch = PeerPatch {
+            name: Some(name),
+            ..Default::default()
+        };
+        if let Err(e) = PeerController::update(&self.db, &peer.id.to_string(), &patch).await {
+            eprintln!("[family] failed to rename device {endpoint_id}: {e}");
+            return;
+        }
+
+        self.emit_family_updated().await;
+    }
+
     async fn emit_family_updated(&self) {
         refresh_nearby(&self.app).await;
 
         if let Ok(Some(view)) = crate::family::api::build_family_view(&self.app).await {
             let _ = self.app.emit("family_updated", view);
         }
+    }
+}
+
+async fn sync_shared_with(device: &DeviceProtocol, member: PublicKey) {
+    if let Err(e) = device.sync_config_with(member).await {
+        eprintln!("[config] sync with {member} failed: {e}");
+        // Unreachable: skip a second timeout.
+        return;
+    }
+
+    if let Err(e) = device.sync_contacts_with(member).await {
+        eprintln!("[contacts] sync with {member} failed: {e}");
     }
 }

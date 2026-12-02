@@ -117,6 +117,12 @@ function cancelPeerRemoval(endpointId: string) {
 	expiryTimeouts.delete(endpointId);
 }
 
+export async function setPeerAlias(endpointId: string, alias: string | null) {
+	const updated = await invoke<Peer>("set_peer_alias", { endpointId, alias });
+	usePeerStore.getState().setPeerData(updated.endpointId, updated);
+	queryClient.invalidateQueries({ queryKey: ["contacts"] });
+}
+
 listen<Peer>("contact_added", (event) => {
 	const peer = event.payload;
 
@@ -133,6 +139,8 @@ listen<PeerDiscovery>("peer_discovery", (event) => {
 		case "enriched": {
 			cancelPeerRemoval(peer.endpointId);
 			upsertPeer(peer);
+			if (type === "enriched" && peer.peer?.kind === "contact")
+				queryClient.invalidateQueries({ queryKey: ["contacts"] });
 			break;
 		}
 

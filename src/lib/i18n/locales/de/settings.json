@@ -16,6 +16,9 @@
 	"clipboard_max_size": "Maximale Größe",
 	"clipboard_max_size_description": "Kopien, die größer sind, werden nicht synchronisiert.",
 	"clipboard_max_size_warning": "Hohe Limits verlangsamen jeden Kopiervorgang und belegen Speicher auf dem sendenden Gerät. Für große Dateien eignet sich das Teilen besser.",
+	"contacts_section": "Kontakte",
+	"contacts_sync": "Kontakt-Sync",
+	"contacts_sync_description": "Kontakte, vertrauenswürdige Kontakte und blockierte Personen auf allen deinen Geräten gleich halten.",
 	"startup_section": "Start",
 	"launch_at_login": "Bei Anmeldung öffnen",
 	"launch_at_login_description": "Startet Zephyr bei der Anmeldung im Hintergrund, damit deine Geräte und Kontakte dich sofort erreichen."
