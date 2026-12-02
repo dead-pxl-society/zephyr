@@ -4,10 +4,10 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
+import { Drawer } from "vaul";
 import { z } from "zod";
 import { HeroIcon } from "@/components/hero-icon";
 import { Button } from "@/components/ui/button";
-import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Field, FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
@@ -65,6 +65,7 @@ export const InputForm = ({
 		}
 	};
 
+	// The form also mounts during the close animation, so require `open`.
 	useEffect(() => {
 		if (!open) return;
 		if (autoSubmitAttempted.current) return;
@@ -92,19 +93,16 @@ export const InputForm = ({
 	}, [open]);
 
 	return (
-		<div className="flex flex-col gap-4">
-			<div className="space-y-1">
-				<DialogTitle className="line-clamp-1">
+		<div className="mt-4 space-y-6">
+			<div className="space-y-1 pr-10">
+				<Drawer.Title className="mb-0 font-bold text-xl">
 					{t("share:receive_dialog_title")}
-				</DialogTitle>
-				<DialogDescription className="line-clamp-2">
+				</Drawer.Title>
+				<Drawer.Description className="text-muted text-sm">
 					{t("share:receive_dialog_description")}
-				</DialogDescription>
+				</Drawer.Description>
 			</div>
-			<form
-				onSubmit={form.handleSubmit(handleSubmit)}
-				className="flex flex-col gap-4"
-			>
+			<form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-2">
 				<Controller
 					name="ticket"
 					control={form.control}
@@ -113,7 +111,7 @@ export const InputForm = ({
 							<Input
 								{...field}
 								id="ticket-input"
-								className="bg-white/60 focus:bg-white/70 dark:border-none dark:bg-background dark:focus:bg-background"
+								className="rounded-lg border-none bg-background/60! focus:bg-background!"
 								aria-invalid={fieldState.invalid}
 								placeholder={t("common:ticket")}
 								autoComplete="off"
@@ -125,7 +123,7 @@ export const InputForm = ({
 				/>
 				<Button
 					type="submit"
-					className="rounded-full active:scale-[0.96]"
+					className="w-full rounded-full bg-background hover:bg-background/60 active:scale-[0.97]"
 					variant="secondary"
 					disabled={state !== "idle"}
 				>

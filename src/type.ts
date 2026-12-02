@@ -235,7 +235,7 @@ export interface ExportEvent {
 	paths?: string[];
 }
 
-export type ShareDialogProps = {
+export type ShareDrawerProps = {
 	peer?: Peer;
 	parcel?: Parcel;
 	importingParcel?: Parcel;

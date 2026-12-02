@@ -1,19 +1,19 @@
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import dayjs from "dayjs";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Drawer } from "vaul";
 import { HeroIcon } from "@/components/hero-icon";
+import { PeekScroll } from "@/components/peek-scroll";
 import { Button } from "@/components/ui/button";
-import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Spinner } from "@/components/ui/spinner";
 import { type Parcel, useRecentParcels } from "@/lib/store/parcels";
 import { humanReadableSize } from "@/lib/utils";
 
 export type SelectSectionProps = {
 	connecting?: boolean;
-	onDone(): void;
+	maxVisibleRows?: number;
 	onSelectParcel?: (parcel: Parcel) => void;
 	onImport?: (importingParcelId: number, totalFiles: number) => void;
 };
@@ -27,16 +27,14 @@ type ParcelItemProps = {
 
 export const SelectSection = ({
 	connecting = false,
-	onDone,
+	maxVisibleRows,
 	onImport,
 	onSelectParcel,
 }: SelectSectionProps) => {
 	const [selectedParcel, setSelectedParcel] = useState<number | null>(null);
 	const { t } = useTranslation(["common", "share", "parcels"]);
 
-	console.log("SELECTED PARCEL", selectedParcel);
-
-	const recentParcels = useRecentParcels(5);
+	const recentParcels = useRecentParcels(20);
 
 	const selectFiles = async () => {
 		try {
@@ -57,59 +55,55 @@ export const SelectSection = ({
 		setSelectedParcel(parcel.id);
 	};
 
-	useEffect(() => {
-		return () => {
-			setSelectedParcel(null);
-		};
-	}, []);
-
 	return (
-		<div className="flex h-full w-full flex-col">
-			<div className="flex w-full shrink-0 items-center gap-x-4 border-border-inv/5 border-b-[0.5px] p-4 dark:border-border">
+		<div className="pt-4">
+			<div className="flex items-center gap-x-4 px-4">
 				<div className="flex-1">
-					<DialogTitle className="line-clamp-1">
+					<Drawer.Title className="line-clamp-1 font-bold text-xl">
 						{t("share_dialog_title", { ns: "share" })}
-					</DialogTitle>
-					<DialogDescription className="line-clamp-2">
+					</Drawer.Title>
+					<Drawer.Description className="line-clamp-2 text-muted text-sm">
 						{t("share_dialog_description", { ns: "share" })}
-					</DialogDescription>
+					</Drawer.Description>
 				</div>
-				<div className="shrink-0">
-					<Button
-						className="rounded-full active:scale-[0.96]"
-						variant="secondary"
-						onClick={selectFiles}
-					>
-						<HeroIcon name="folder" iconStyle="micro" />{" "}
-						{t("action_select_files")}
-					</Button>
-				</div>
-			</div>
-			<ScrollArea className="flex-1 overflow-y-scroll">
-				<div className="mb-2 p-4 pb-0">
-					<p className="text-muted">{t("recent_parcels", { ns: "parcels" })}</p>
-				</div>
-				<ol className="gap-y-4 px-2">
-					{recentParcels.map((parcel) => (
-						<ParcelItem
-							key={`nsd-parcel-${parcel.id}`}
-							parcel={parcel}
-							connecting={connecting}
-							selected={selectedParcel === parcel.id}
-							onSelect={handleSelectParcel}
-						/>
-					))}
-				</ol>
-			</ScrollArea>
-			<div className="flex h-12 w-full shrink-0 items-center justify-end border-border-inv/5 border-t-[0.5px] p-4 dark:border-border">
 				<Button
-					onClick={onDone}
-					className="h-7 rounded-full py-0 active:scale-[0.96]"
+					className="shrink-0 rounded-full active:scale-[0.96]"
 					variant="secondary"
+					onClick={selectFiles}
 				>
-					{t("done")}
+					<HeroIcon name="folder" iconStyle="micro" />{" "}
+					{t("action_select_files")}
 				</Button>
 			</div>
+			{recentParcels.length > 0 ? (
+				<PeekScroll
+					rows={maxVisibleRows}
+					itemSelector="ol > li"
+					className="mt-4"
+				>
+					<ol className="px-2">
+						{recentParcels.map((parcel) => (
+							<ParcelItem
+								key={`nsd-parcel-${parcel.id}`}
+								parcel={parcel}
+								connecting={connecting}
+								selected={selectedParcel === parcel.id}
+								onSelect={handleSelectParcel}
+							/>
+						))}
+					</ol>
+				</PeekScroll>
+			) : (
+				<div className="mt-6 mb-2 px-4 text-center">
+					<p className="text-lg">{t("empty_select_title", { ns: "share" })}</p>
+					<p className="text-muted text-sm">
+						{t("empty_select_description", {
+							ns: "share",
+							action: t("action_select_files"),
+						})}
+					</p>
+				</div>
+			)}
 		</div>
 	);
 };

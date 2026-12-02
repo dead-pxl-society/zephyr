@@ -56,5 +56,8 @@
 	"shortcut_reject_description": "Rifiuta l'ultima richiesta di condivisione in arrivo senza aprire l'app",
 
 	"import_failed_title": "Impossibile preparare i tuoi file",
-	"import_failed_description": "Premi Esc per riprovare"
+	"import_failed_description": "Premi Esc per riprovare",
+
+	"empty_select_title": "Ancora niente da condividere",
+	"empty_select_description": "Fai clic su {{action}} per scegliere i file dal tuo dispositivo."
 }

@@ -60,5 +60,8 @@
 	"shortcut_reject_description": "Отклонить последний входящий запрос на отправку, не открывая приложение",
 
 	"import_failed_title": "Не удалось подготовить файлы",
-	"import_failed_description": "Нажмите Esc, чтобы попробовать снова"
+	"import_failed_description": "Нажмите Esc, чтобы попробовать снова",
+
+	"empty_select_title": "Пока нечего отправить",
+	"empty_select_description": "Нажмите «{{action}}», чтобы выбрать файлы на устройстве."
 }

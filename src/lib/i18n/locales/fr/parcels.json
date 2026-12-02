@@ -21,6 +21,5 @@
 
 	"sr_send_parcel": "Envoyer le colis",
 
-	"storage_parcels_description": "Les colis sont nettoyés automatiquement à la fermeture de l'application. Utilisez cette option pour les supprimer manuellement.",
-	"recent_parcels": "Colis récents"
+	"storage_parcels_description": "Les colis sont nettoyés automatiquement à la fermeture de l'application. Utilisez cette option pour les supprimer manuellement."
 }
