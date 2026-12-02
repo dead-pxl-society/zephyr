@@ -19,6 +19,5 @@
 
 	"sr_send_parcel": "Send parcel",
 
-	"storage_parcels_description": "Parcels are cleaned up automatically when you close the app. Use this option to delete them manually.",
-	"recent_parcels": "Recent parcels"
+	"storage_parcels_description": "Parcels are cleaned up automatically when you close the app. Use this option to delete them manually."
 }

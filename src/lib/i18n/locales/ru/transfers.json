@@ -39,5 +39,14 @@
 	"files_dialog_description_many": "{{count}} файлов · {{date}}",
 	"files_dialog_description_other": "{{count}} файла · {{date}}",
 
-	"storage_transfers_description": "Журнал всех файлов, которые вы отправили и получили. Этот вариант очищает всю историю передач."
+	"storage_transfers_description": "Журнал всех файлов, которые вы отправили и получили. Этот вариант очищает всю историю передач.",
+
+	"path_direct": "Напрямую",
+	"path_relay": "Через ретранслятор",
+	"path_custom": "Пользовательская",
+	"path_mixed": "Смешанная",
+	"path_direct_hint": "Отправлено напрямую между устройствами.",
+	"path_relay_hint": "Отправлено через ретранслятор. Всё ещё зашифровано.",
+	"path_custom_hint": "Отправлено через другой тип соединения.",
+	"path_mixed_hint": "Маршрут изменился: {{paths}}"
 }

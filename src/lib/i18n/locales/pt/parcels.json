@@ -21,6 +21,5 @@
 
 	"sr_send_parcel": "Enviar pacote",
 
-	"storage_parcels_description": "Os pacotes são limpos automaticamente quando você fecha o app. Use esta opção para excluí-los manualmente.",
-	"recent_parcels": "Pacotes recentes"
+	"storage_parcels_description": "Os pacotes são limpos automaticamente quando você fecha o app. Use esta opção para excluí-los manualmente."
 }

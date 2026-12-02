@@ -1,7 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { useSetAtom } from "jotai";
-import { AnimatePresence, motion, type Variants } from "motion/react";
 import {
 	type ForwardedRef,
 	forwardRef,
@@ -11,20 +10,21 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { Drawer } from "vaul";
 import type { ContentStatus } from "@/components/share/share-content";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { errorMessage } from "@/lib/errors";
-import { usePrevious } from "@/lib/hooks/use-previous";
 import { useStateRef } from "@/lib/hooks/use-state-ref";
-import { shareDialogAtom } from "@/lib/store/jotai";
+import { shareDrawerAtom } from "@/lib/store/jotai";
 import type { Parcel } from "@/lib/store/parcels";
 import {
 	getOutboundTransfer,
 	pushParcelToPeer,
 	transferKey,
 } from "@/lib/store/transfers";
-import type { ImportError, Peer, PeerInfo, ShareDialogProps } from "@/type";
+import type { ImportError, Peer, PeerInfo, ShareDrawerProps } from "@/type";
+import { DynamicDrawer, type DynamicDrawerHandles } from "../dynamic-drawer";
 import { ImportSection } from "./import";
 import { SelectSection } from "./select";
 import { ShareSection } from "./share";
@@ -32,23 +32,24 @@ import { ShareSingleSection } from "./share-single";
 
 export type ShareState = "import" | "share" | "select";
 
-export interface ShareDialogHandle {
+export interface ShareDrawerHandle {
 	present: () => void;
 	dismiss: () => void;
 	setShareState: (newState: ShareState) => void;
 }
 
-export const ShareDialog = forwardRef(
+const MAX_VISIBLE_ROWS = 5;
+
+export const ShareDrawer = forwardRef(
 	(
 		{
 			peer,
 			parcel: initialParcel,
 			importingParcel: initialImportingParcel,
 			onClose,
-		}: ShareDialogProps,
-		ref: ForwardedRef<ShareDialogHandle>,
+		}: ShareDrawerProps,
+		ref: ForwardedRef<ShareDrawerHandle>,
 	) => {
-		const [open, setOpen] = useState(false);
 		const [importingFiles, setImportingFiles] = useState<number>(0);
 		const [connecting, setConnecting] = useState(false);
 
@@ -61,42 +62,34 @@ export const ShareDialog = forwardRef(
 		const [contentStatus, setContentStatus] =
 			useState<ContentStatus>("devices");
 
-		const setShareDialogData = useSetAtom(shareDialogAtom);
+		const setShareDrawerData = useSetAtom(shareDrawerAtom);
+		const { t } = useTranslation(["share"]);
 
+		const drawerRef = useRef<DynamicDrawerHandles>(null);
 		const initialPeerRef = useRef<Peer>(null);
 		const didSetupListenersRef = useRef(false);
 		const unlistenForShareReady = useRef<UnlistenFn>(null);
 		const unlistenForImportError = useRef<UnlistenFn>(null);
 		const pendingShareReadyRef = useRef<Parcel | null>(null);
-		const previousShareState = usePrevious<ShareState>(shareState);
 
-		const present = () => setOpen(true);
+		const present = () => drawerRef.current?.present();
 		const dismiss = () => {
-			setOpen(false);
-			if (onClose) onClose();
-			clearState();
+			drawerRef.current?.dismiss();
+			onClose?.();
 		};
 
-		const handleOpenChange = (newOpen: boolean) => {
-			setOpen(newOpen);
-
-			if (!newOpen) clearState();
-
-			if (!newOpen && onClose) {
-				onClose();
-			}
+		const handleOpenChange = (open: boolean) => {
+			if (!open) onClose?.();
 		};
 
 		const clearState = () => {
-			setTimeout(() => {
-				setImportingParcelId(null);
-				setImportingFiles(0);
-				setShareState("select");
-				setContentStatus("devices");
-				setShareDialogData({ visible: false, data: undefined });
-				initialPeerRef.current = null;
-				pendingShareReadyRef.current = null;
-			}, 200);
+			setImportingParcelId(null);
+			setImportingFiles(0);
+			setShareState("select");
+			setContentStatus("devices");
+			setShareDrawerData({ visible: false, data: undefined });
+			initialPeerRef.current = null;
+			pendingShareReadyRef.current = null;
 		};
 
 		const onPush = async (pushParcel: Parcel, peer: PeerInfo) => {
@@ -201,22 +194,33 @@ export const ShareDialog = forwardRef(
 			);
 		}, []);
 
+		const onEscapeKeyDown = (event: KeyboardEvent) => {
+			if (shareState === "share" && contentStatus === "search") {
+				event.preventDefault();
+				setContentStatus("devices");
+			}
+		};
+
 		const renderContent = () => {
 			if (shareState === "share")
 				return peer ? (
-					<ShareSingleSection
-						peer={peer}
-						parcel={parcel}
-						onDone={dismiss}
-						onCancel={onCancel}
-						onNavBack={onShareBack}
-					/>
+					<div className="py-6">
+						<Drawer.Title className="sr-only">
+							{t("sharing_with", { peer: peer.name })}
+						</Drawer.Title>
+						<ShareSingleSection
+							peer={peer}
+							parcel={parcel}
+							onDone={dismiss}
+							onCancel={onCancel}
+							onNavBack={onShareBack}
+						/>
+					</div>
 				) : (
 					<ShareSection
 						parcel={parcel}
 						contentStatus={contentStatus}
 						onContentStatusChange={setContentStatus}
-						onDone={dismiss}
 						onPush={onPush}
 						onCancel={onCancel}
 						onNavBack={onShareBack}
@@ -224,16 +228,21 @@ export const ShareDialog = forwardRef(
 				);
 			if (shareState === "import")
 				return (
-					<ImportSection
-						parcelId={importingParcelId}
-						files={importingFiles}
-						connecting={connecting}
-					/>
+					<>
+						<Drawer.Title className="sr-only">
+							{t("importing_title")}
+						</Drawer.Title>
+						<ImportSection
+							parcelId={importingParcelId}
+							files={importingFiles}
+							connecting={connecting}
+						/>
+					</>
 				);
 			return (
 				<SelectSection
 					connecting={connecting}
-					onDone={dismiss}
+					maxVisibleRows={MAX_VISIBLE_ROWS}
 					onImport={onImport}
 					onSelectParcel={onSelectParcel}
 				/>
@@ -241,18 +250,6 @@ export const ShareDialog = forwardRef(
 		};
 
 		useImperativeHandle(ref, () => ({ present, dismiss, setShareState }));
-
-		const onEscapeKeyDown = (event: KeyboardEvent) => {
-			if (shareState === "import") {
-				event.preventDefault();
-				return;
-			}
-
-			if (shareState === "share" && contentStatus === "search") {
-				event.preventDefault();
-				setContentStatus("devices");
-			}
-		};
 
 		useEffect(() => {
 			if (!didSetupListenersRef.current) {
@@ -304,75 +301,19 @@ export const ShareDialog = forwardRef(
 		}, [shareState, importingParcelId, completeImport]);
 
 		return (
-			<Dialog open={open} onOpenChange={handleOpenChange}>
-				<DialogContent
-					className="top-[calc(-0.01px+8vh)] left-[calc(50%+112px)] flex h-[32rem] w-[28rem] translate-y-0 flex-col gap-0 overflow-hidden rounded-xl border-border bg-background-top/80 p-0"
-					showCloseButton={false}
-					onEscapeKeyDown={onEscapeKeyDown}
-				>
-					<AnimatePresence initial={false} mode="popLayout">
-						<motion.div
-							className="h-full w-full"
-							variants={variants}
-							custom={{ from: previousShareState, to: shareState }}
-							initial="initial"
-							animate="animate"
-							exit="exit"
-							key={shareState}
-							transition={{ duration: 0.175, ease: "easeInOut" }}
-						>
-							{renderContent()}
-						</motion.div>
-					</AnimatePresence>
-				</DialogContent>
-			</Dialog>
+			<DynamicDrawer
+				ref={drawerRef}
+				viewKey={shareState}
+				hideClose
+				preventClose={shareState === "import"}
+				className="max-w-[28rem]"
+				contentClassName="px-2 pb-4"
+				onOpenChange={handleOpenChange}
+				onEscapeKeyDown={onEscapeKeyDown}
+				onClosed={clearState}
+			>
+				{renderContent()}
+			</DynamicDrawer>
 		);
 	},
 );
-
-const variants: Variants = {
-	initial: ({ to, from }: ContentVariantCustom) => {
-		if (to === "import" || from === "import")
-			return {
-				opacity: 0,
-				filter: "blur(4px)",
-			};
-
-		return {
-			opacity: 0,
-			filter: "blur(4px)",
-			transform:
-				to === "select" && from === "share"
-					? "translateX(-200px)"
-					: "translateX(200px)",
-		};
-	},
-	animate: {
-		opacity: 1,
-		filter: "blur(0)",
-		transform: "translateX(0)",
-	},
-	// To and from values flip here
-	exit: ({ to, from }: ContentVariantCustom) => {
-		if (to === "import" || from === "import")
-			return {
-				opacity: 0,
-				filter: "blur(4px)",
-			};
-
-		return {
-			opacity: 0,
-			filter: "blur(4px)",
-			transform:
-				(to === "select" && from === "share") ||
-				(to === "select" && from === "select")
-					? "translateX(-200px)"
-					: "translateX(200px)",
-		};
-	},
-};
-
-type ContentVariantCustom = {
-	to: ShareState;
-	from: ShareState;
-};

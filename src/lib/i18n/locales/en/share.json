@@ -52,5 +52,8 @@
 	"shortcut_reject_description": "Decline the most recent incoming share request without opening the app",
 
 	"import_failed_title": "Couldn't get your files ready",
-	"import_failed_description": "Press Esc to try again"
+	"import_failed_description": "Press Esc to try again",
+
+	"empty_select_title": "Nothing to share yet",
+	"empty_select_description": "Click {{action}} to choose files from your device."
 }

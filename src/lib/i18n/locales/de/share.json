@@ -52,5 +52,8 @@
 	"shortcut_reject_description": "Die neueste eingehende Teilen-Anfrage ablehnen, ohne die App zu öffnen",
 
 	"import_failed_title": "Deine Dateien konnten nicht vorbereitet werden",
-	"import_failed_description": "Drücke Esc, um es erneut zu versuchen"
+	"import_failed_description": "Drücke Esc, um es erneut zu versuchen",
+
+	"empty_select_title": "Noch nichts zum Teilen",
+	"empty_select_description": "Klicke auf {{action}}, um Dateien von deinem Gerät auszuwählen."
 }

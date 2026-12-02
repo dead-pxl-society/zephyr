@@ -27,8 +27,11 @@ type DynamicDrawerProps = {
 	hideClose?: boolean;
 	preventClose?: boolean;
 	fullscreen?: boolean;
+	className?: string;
+	contentClassName?: string;
 	onOpenChange?: (open: boolean) => void;
 	onClosed?: () => void;
+	onEscapeKeyDown?: (event: KeyboardEvent) => void;
 };
 
 export const DynamicDrawer = forwardRef(
@@ -39,8 +42,11 @@ export const DynamicDrawer = forwardRef(
 			preventClose,
 			fullscreen,
 			hideClose,
+			className,
+			contentClassName,
 			onOpenChange,
 			onClosed,
+			onEscapeKeyDown,
 		}: PropsWithChildren<DynamicDrawerProps>,
 		ref: ForwardedRef<DynamicDrawerHandles>,
 	) => {
@@ -107,14 +113,16 @@ export const DynamicDrawer = forwardRef(
 				<Drawer.Portal>
 					<Drawer.Overlay
 						className="fixed inset-0 z-10 bg-black/20"
-						onClick={dismiss}
+						onClick={preventClose ? undefined : dismiss}
 					/>
 					<Drawer.Content
 						asChild
+						onEscapeKeyDown={onEscapeKeyDown}
 						className={cn(
 							"fixed right-4 bottom-4 z-10 mx-auto max-w-[361px] overflow-hidden rounded-[36px] bg-background-popup outline-none md:mx-auto md:w-full",
 							fullscreen ? "left-4" : "left-[calc(1rem+224px)]",
 							!open && "bottom-0",
+							className,
 						)}
 					>
 						<motion.div
@@ -137,7 +145,10 @@ export const DynamicDrawer = forwardRef(
 									</button>
 								</Drawer.Close>
 							)}
-							<div ref={elementRef} className="px-6 pt-2.5 pb-6 antialiased">
+							<div
+								ref={elementRef}
+								className={cn("px-6 pt-2.5 pb-6 antialiased", contentClassName)}
+							>
 								<AnimatePresence
 									initial={false}
 									mode="popLayout"

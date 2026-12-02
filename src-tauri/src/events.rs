@@ -2,9 +2,12 @@ use iroh::PublicKey;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    net::proto::{
-        device::DevicePeerInfo,
-        share::{PeerInfo, ShareInfo},
+    net::{
+        path::PathKind,
+        proto::{
+            device::DevicePeerInfo,
+            share::{PeerInfo, ShareInfo},
+        },
     },
     util::peer_cache::EphemeralPeer,
 };
@@ -35,6 +38,10 @@ pub struct SendProgressEvent {
     pub endpoint_id: String,
     pub size: Option<u64>,
     pub progress: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub network_path: Option<PathKind>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub network_paths: Option<Vec<PathKind>>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]

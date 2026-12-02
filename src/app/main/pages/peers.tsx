@@ -29,7 +29,7 @@ import { RefreshDiscoveryButton } from "@/components/refresh-discovery-button";
 import { Button } from "@/components/ui/button";
 import { toastError } from "@/lib/errors";
 import { hydrateFamilyStore, useFamilyDevices } from "@/lib/store/family";
-import { shareDialogAtom } from "@/lib/store/jotai";
+import { shareDrawerAtom } from "@/lib/store/jotai";
 import {
 	hydratePeerStore,
 	setPeerAlias,
@@ -80,7 +80,7 @@ export const PeersPage = () => {
 	const [selectedPeer, setSelectedPeer] = useState<string | null>(null);
 	const [nearbyExpanded, setNearbyExpanded] = useState(false);
 
-	const setShareDialogData = useSetAtom(shareDialogAtom);
+	const setShareDrawerData = useSetAtom(shareDrawerAtom);
 
 	const nearbyPeers = useNearbyPeers();
 	const devices = useFamilyDevices();
@@ -116,12 +116,12 @@ export const PeersPage = () => {
 
 	const handleSendFiles = (ephemeral: EphemeralPeer) => () => {
 		const peer = makePeerFromEphemeral(ephemeral);
-		setShareDialogData({ visible: true, data: { peer } });
+		setShareDrawerData({ visible: true, data: { peer } });
 		dismiss();
 	};
 
 	const onSend = (peer: Peer) => {
-		setShareDialogData({ visible: true, data: { peer } });
+		setShareDrawerData({ visible: true, data: { peer } });
 	};
 
 	const onAddToPersonal = async (endpointId: string) => {
@@ -147,7 +147,7 @@ export const PeersPage = () => {
 	};
 
 	const onSendDevice = (device: DeviceView) => {
-		setShareDialogData({ visible: true, data: { peer: device.peer } });
+		setShareDrawerData({ visible: true, data: { peer: device.peer } });
 	};
 
 	const onRemoveDevice = async (device: DeviceView) => {

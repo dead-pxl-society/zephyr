@@ -21,6 +21,8 @@ export interface ImportProgress {
 	error?: string;
 }
 
+export type PathKind = "direct" | "relay" | "custom";
+
 export interface SendProgress {
 	type: "started" | "progress" | "completed" | "aborted";
 	connectionId: number;
@@ -28,6 +30,8 @@ export interface SendProgress {
 	endpointId: string;
 	size?: number;
 	progress?: number;
+	networkPath?: PathKind;
+	networkPaths?: PathKind[];
 }
 
 export interface GetProgress {
@@ -39,6 +43,8 @@ export interface GetProgress {
 	from?: PeerInfo;
 	ticket?: string;
 	error?: string;
+	networkPath?: PathKind;
+	networkPaths?: PathKind[];
 }
 
 export interface PeerInfo {
@@ -231,7 +237,7 @@ export interface ExportEvent {
 	paths?: string[];
 }
 
-export type ShareDialogProps = {
+export type ShareDrawerProps = {
 	peer?: Peer;
 	parcel?: Parcel;
 	importingParcel?: Parcel;

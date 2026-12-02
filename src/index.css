@@ -598,6 +598,40 @@ pre:not(.not-shiki) {
    add light — on a light surface a dark glyph has none to add, so pick the ink
    variant there and the glow variant wherever the surface is dark. */
 :root {
+	--path-direct-fg: oklch(0.55 0.17 245);
+	--path-direct-bg: oklch(0.7 0.17 245 / 0.15);
+	--path-custom-fg: oklch(0.55 0.17 300);
+	--path-custom-bg: oklch(0.7 0.17 300 / 0.15);
+	--path-relay-fg: oklch(0.55 0.17 350);
+	--path-relay-bg: oklch(0.7 0.17 350 / 0.15);
+	--path-mixed-fg: color-mix(in oklab, var(--foreground) 60%, transparent);
+	--path-mixed-bg: oklch(0 0 0 / 0.05);
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		--path-direct-fg: oklch(0.78 0.15 245);
+		--path-direct-bg: oklch(0.7 0.17 245 / 0.18);
+		--path-custom-fg: oklch(0.78 0.15 300);
+		--path-custom-bg: oklch(0.7 0.17 300 / 0.18);
+		--path-relay-fg: oklch(0.78 0.15 350);
+		--path-relay-bg: oklch(0.7 0.17 350 / 0.18);
+		--path-mixed-bg: oklch(1 0 0 / 0.1);
+	}
+}
+
+.dark {
+	--path-direct-fg: oklch(0.78 0.15 245);
+	--path-direct-bg: oklch(0.7 0.17 245 / 0.18);
+	--path-custom-fg: oklch(0.78 0.15 300);
+	--path-custom-bg: oklch(0.7 0.17 300 / 0.18);
+	--path-relay-fg: oklch(0.78 0.15 350);
+	--path-relay-bg: oklch(0.7 0.17 350 / 0.18);
+	--path-mixed-fg: color-mix(in oklab, var(--foreground) 60%, transparent);
+	--path-mixed-bg: oklch(1 0 0 / 0.1);
+}
+
+:root {
 	--phosphor: url(#phosphor-ink);
 }
 
