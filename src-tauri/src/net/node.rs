@@ -35,7 +35,7 @@ use surrealdb::{Surreal, engine::local::Db};
 use tokio::sync::mpsc::{self, UnboundedSender};
 
 use crate::{
-    db::model::{peer::PeerController, user::User},
+    db::model::peer::PeerController,
     error::{Error, Result},
     net::{
         export::{ExportEvent, GetEventType, GetProgressEvent, next_transfer_id},
@@ -46,6 +46,7 @@ use crate::{
         },
         util::paths_to_data_sources,
     },
+    util::local_user::LocalUser,
 };
 
 const GOSSIP_MAX_MESSAGE_SIZE: usize = 65_536;
@@ -161,7 +162,7 @@ impl Node {
         db: Surreal<Db>,
         data_dir: PathBuf,
         secret_key: SecretKey,
-        user: &User,
+        user: LocalUser,
         senders: NodeSenders,
     ) -> Result<Self> {
         tokio::fs::create_dir_all(&data_dir).await?;
@@ -200,13 +201,7 @@ impl Node {
             endpoint.clone(),
             identity.clone(),
         );
-        let device = DeviceProtocol::new(
-            db,
-            user.clone(),
-            endpoint.clone(),
-            senders.device,
-            device_pool,
-        );
+        let device = DeviceProtocol::new(db, user, endpoint.clone(), senders.device, device_pool);
 
         let gossip = Gossip::builder()
             .max_message_size(GOSSIP_MAX_MESSAGE_SIZE)

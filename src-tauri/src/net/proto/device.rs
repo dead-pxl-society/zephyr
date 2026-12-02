@@ -21,7 +21,7 @@ use crate::{
         config::{ConfigController, ConfigEntry},
         contact_sync::ContactEntry,
         family::{FamilyController, FamilyPatch, FamilyState, PreviousFamily},
-        user::{SerializableUser, User},
+        user::SerializableUser,
     },
     error::{Error, Result},
     family::{
@@ -31,7 +31,7 @@ use crate::{
         wipe_family,
     },
     net::proto::{read_prefixed_bytes, write_prefixed_bytes},
-    util::device::Platform,
+    util::{device::Platform, local_user::LocalUser},
 };
 
 pub const DEVICE_ALPN: &[u8] = b"zephyr/device/0";
@@ -291,7 +291,7 @@ pub enum DeviceMessage {
 #[derive(Debug, Clone)]
 pub struct DeviceProtocol {
     db: Surreal<Db>,
-    user: User,
+    user: LocalUser,
     endpoint: Endpoint,
     sender: mpsc::Sender<DeviceMessage>,
     pub(crate) pool: ConnectionPool,
@@ -319,7 +319,7 @@ impl Drop for SessionGuard {
 impl DeviceProtocol {
     pub fn new(
         db: Surreal<Db>,
-        user: User,
+        user: LocalUser,
         endpoint: Endpoint,
         sender: mpsc::Sender<DeviceMessage>,
         pool: ConnectionPool,
@@ -367,10 +367,11 @@ impl DeviceProtocol {
     }
 
     fn self_member(&self) -> RosterMember {
+        let user = self.user.get();
         RosterMember {
             endpoint_id: self.self_id(),
-            name: self.user.name.clone(),
-            platform: self.user.platform.clone(),
+            name: user.name,
+            platform: user.platform,
             ticket: EndpointTicket::new(self.endpoint.addr()),
         }
     }
@@ -390,11 +391,12 @@ impl DeviceProtocol {
     }
 
     fn serializable_user(&self) -> SerializableUser {
+        let user = self.user.get();
         SerializableUser {
-            id: self.user.id.to_string(),
+            id: user.id.to_string(),
             endpoint_id: Some(self.self_id()),
-            name: self.user.name.clone(),
-            platform: self.user.platform.clone(),
+            name: user.name,
+            platform: user.platform,
         }
     }
 

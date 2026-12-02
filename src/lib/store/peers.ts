@@ -133,6 +133,8 @@ listen<PeerDiscovery>("peer_discovery", (event) => {
 		case "enriched": {
 			cancelPeerRemoval(peer.endpointId);
 			upsertPeer(peer);
+			if (type === "enriched" && peer.peer?.kind === "contact")
+				queryClient.invalidateQueries({ queryKey: ["contacts"] });
 			break;
 		}
 

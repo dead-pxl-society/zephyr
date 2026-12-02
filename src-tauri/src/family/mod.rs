@@ -170,10 +170,16 @@ pub async fn sync_peers_to_roster(
             diff.added.push(member.endpoint_id);
         }
 
+        // A roster keeps names from when it was signed; Hello and identity
+        // exchanges carry newer ones, so only fill a missing name.
+        let has_name = PeerController::get_by_endpoint_id(db, member.endpoint_id)
+            .await?
+            .is_some_and(|p| p.name.is_some());
+
         let new_peer = NewPeer {
             endpoint_id: member.endpoint_id,
             ticket: member.ticket.clone(),
-            name: Some(member.name.clone()),
+            name: (!has_name).then(|| member.name.clone()),
             platform: Some(member.platform.clone()),
             kind: Some(PeerKind::Device),
             trust_level: Some(TrustLevel::Trusted),

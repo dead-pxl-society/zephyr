@@ -23,9 +23,11 @@ use crate::{
     db::{
         api::config::publish_config,
         model::{
+            Controller,
             config::{ConfigController, ConfigEntry},
             contact_sync::ContactEntry,
             family::{FamilyController, FamilyPatch, FamilyState},
+            peer::{PeerController, PeerKind, PeerPatch},
         },
     },
     error::{Error, Result},
@@ -47,7 +49,7 @@ use crate::{
         util::{get_export_path, paths_to_data_sources},
     },
     state::AppState,
-    util::peer_cache::refresh_nearby,
+    util::{local_user::LocalUser, peer_cache::refresh_nearby},
 };
 
 const HEARTBEAT_INTERVAL: std::time::Duration = std::time::Duration::from_secs(30);
@@ -80,7 +82,7 @@ pub struct FamilyRuntime {
     endpoint: Endpoint,
     device: DeviceProtocol,
     memory_lookup: MemoryLookup,
-    user_name: String,
+    user: LocalUser,
     topic: Mutex<Option<TopicHandle>>,
     presence: DashMap<PublicKey, u64>, // last heard, ms since epoch
     clip: ClipboardBlobs,
@@ -96,7 +98,7 @@ impl FamilyRuntime {
         endpoint: Endpoint,
         device: DeviceProtocol,
         memory_lookup: MemoryLookup,
-        user_name: String,
+        user: LocalUser,
         clip: ClipboardBlobs,
     ) -> Arc<Self> {
         Arc::new(Self {
@@ -106,7 +108,7 @@ impl FamilyRuntime {
             endpoint,
             device,
             memory_lookup,
-            user_name,
+            user,
             topic: Mutex::new(None),
             presence: DashMap::new(),
             clip,
@@ -452,7 +454,7 @@ impl FamilyRuntime {
 
     fn hello_payload(&self, epoch: u64) -> GossipPayload {
         GossipPayload::Hello {
-            name: self.user_name.clone(),
+            name: self.user.name(),
             platform: crate::util::device::get_platform(),
             epoch,
         }
@@ -1032,9 +1034,12 @@ impl FamilyRuntime {
 
                 match payload {
                     GossipPayload::Hello {
-                        epoch: their_epoch, ..
+                        name,
+                        epoch: their_epoch,
+                        ..
                     } => {
                         self.mark_online(from);
+                        self.update_device_name(from, name).await;
                         if their_epoch > state.epoch {
                             self.spawn_sync(from);
                         }
@@ -1277,6 +1282,44 @@ impl FamilyRuntime {
         );
 
         Ok(())
+    }
+
+    pub async fn announce_name(&self) {
+        let Ok(Some(row)) = FamilyController::get_one(&self.db).await else {
+            return;
+        };
+
+        let handle = self.topic.lock().await;
+        let Some(handle) = handle.as_ref() else {
+            return;
+        };
+
+        self.broadcast_on(
+            &handle.sender,
+            &handle.topic_id,
+            self.hello_payload(row.epoch),
+        )
+        .await;
+    }
+
+    async fn update_device_name(&self, endpoint_id: PublicKey, name: String) {
+        let Ok(Some(peer)) = PeerController::get_by_endpoint_id(&self.db, endpoint_id).await else {
+            return;
+        };
+        if peer.kind != PeerKind::Device || peer.name.as_ref() == Some(&name) {
+            return;
+        }
+
+        let patch = PeerPatch {
+            name: Some(name),
+            ..Default::default()
+        };
+        if let Err(e) = PeerController::update(&self.db, &peer.id.to_string(), &patch).await {
+            eprintln!("[family] failed to rename device {endpoint_id}: {e}");
+            return;
+        }
+
+        self.emit_family_updated().await;
     }
 
     async fn emit_family_updated(&self) {

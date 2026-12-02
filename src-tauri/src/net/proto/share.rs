@@ -550,7 +550,11 @@ mod tests {
         let receiver = bind_endpoint().await;
         let (identity_tx, _identity_rx) = mpsc::channel(1);
         let pool = ConnectionPool::new(receiver.clone(), INFO_ALPN, PoolOptions::default());
-        let identity = IdentityProtocol::new(user, identity_tx, pool);
+        let identity = IdentityProtocol::new(
+            crate::util::local_user::LocalUser::new(user),
+            identity_tx,
+            pool,
+        );
         let (share_tx, mut messages) = mpsc::channel(8);
         let protocol = ShareProtocol::new(db.clone(), share_tx, receiver.clone(), identity);
         let router = Router::builder(receiver.clone())

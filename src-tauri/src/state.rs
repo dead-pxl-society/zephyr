@@ -12,7 +12,10 @@ use crate::{
     error::{Error, Result},
     family::runtime::FamilyRuntime,
     net::node::Node,
-    util::{file::SelectionHash, parcel_cache::ParcelCache, peer_cache::PeerCache},
+    util::{
+        file::SelectionHash, local_user::LocalUser, parcel_cache::ParcelCache,
+        peer_cache::PeerCache,
+    },
 };
 
 pub const DEFAULT_CLIPBOARD_MAX_BYTES: u64 = 25 * 1024 * 1024;
@@ -26,6 +29,7 @@ pub type DeviceInviteMap = DashMap<usize, oneshot::Sender<bool>>;
 pub struct AppState {
     pub db: Surreal<Db>,
     pub node: OnceLock<Arc<Node>>,
+    pub local_user: OnceLock<LocalUser>,
     pub peer_cache: Arc<PeerCache>,
     pub parcel_cache: Arc<ParcelCache>,
     pub share_requests: ShareRequestMap,
@@ -48,6 +52,7 @@ impl AppState {
             peer_cache: Arc::new(PeerCache::new(db.clone())),
             db,
             node: OnceLock::new(),
+            local_user: OnceLock::new(),
             parcel_cache: Arc::new(ParcelCache::new()),
             share_requests: DashMap::new(),
             device_invites: DashMap::new(),
@@ -69,6 +74,14 @@ impl AppState {
 
     pub fn start_hidden(&self) -> bool {
         self.start_hidden.load(Ordering::Relaxed)
+    }
+
+    pub fn set_local_user(&self, user: LocalUser) {
+        let _ = self.local_user.set(user);
+    }
+
+    pub fn local_user(&self) -> Option<LocalUser> {
+        self.local_user.get().cloned()
     }
 
     pub fn set_node(&self, node: Arc<Node>) {

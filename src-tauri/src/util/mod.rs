@@ -1,6 +1,7 @@
 pub mod device;
 pub mod file;
 pub mod identity;
+pub mod local_user;
 pub mod parcel;
 pub mod parcel_cache;
 pub mod peer_cache;
