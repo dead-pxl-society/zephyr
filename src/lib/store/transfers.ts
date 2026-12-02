@@ -7,6 +7,7 @@ import { create } from "zustand";
 import type {
 	ExportEvent,
 	GetProgress,
+	PathKind,
 	Peer,
 	PeerInfo,
 	PeerStatus,
@@ -22,11 +23,6 @@ import { queryClient } from "./react-query";
 const currentWindow = getCurrentWebviewWindow();
 const isMainWindow = currentWindow.label === "main";
 
-/**
- * Sounds and persisted history are side effects that must happen once per
- * app, not once per webview. Both windows run these listeners, so only the
- * main window acts on them.
- */
 const playSound = (name: SoundName) => {
 	if (isMainWindow) play(name);
 };
@@ -80,6 +76,7 @@ export interface OutboundTransfer {
 	files?: number;
 	filePaths?: string[];
 	to?: PeerInfo;
+	networkPath?: PathKind;
 }
 
 type OutboundTracker = {
@@ -97,6 +94,8 @@ export interface InboundTransfer {
 	files?: number;
 	progress?: number;
 	ticket?: string;
+	networkPath?: PathKind;
+	networkPaths?: PathKind[];
 }
 
 export interface StoredTransfer {
@@ -109,6 +108,7 @@ export interface StoredTransfer {
 	hash?: string;
 	peer?: Peer | string;
 	files?: string[];
+	networkPaths?: PathKind[];
 }
 
 interface TransferStore {
@@ -524,12 +524,6 @@ function applyShareResponse(key: string, type: ShareResponse["type"]) {
 	scheduleDeleteOutbound(key, 1500);
 }
 
-/**
- * Send a parcel to a peer. The outbound entry exists from the first moment
- * (status `connecting`) so the UI never looks idle while the backend dials,
- * a second click on the same peer is ignored, and a failure shows up as the
- * card's failed state. Resolves to whether the request went out.
- */
 export async function pushParcelToPeer(
 	parcel: Parcel,
 	peer: PeerInfo,
@@ -596,7 +590,15 @@ export async function pushParcelToPeer(
 }
 
 listen<SendProgress>("send_progress", (event) => {
-	const { type, endpointId, connectionId, progress, requestId } = event.payload;
+	const {
+		type,
+		endpointId,
+		connectionId,
+		progress,
+		requestId,
+		networkPath,
+		networkPaths,
+	} = event.payload;
 	const {
 		outbound,
 		outboundIds,
@@ -628,8 +630,11 @@ listen<SendProgress>("send_progress", (event) => {
 
 	if (type === "started") {
 		cancelRequestTimeout(key);
-		updateOutbound(key, { status: "transfering" });
+		updateOutbound(key, { status: "transfering", networkPath });
 	} else if (type === "progress") {
+		if (networkPath && getOutbound(key)?.networkPath !== networkPath) {
+			updateOutbound(key, { networkPath });
+		}
 		scheduleProgress({
 			kind: "outbound",
 			id: key,
@@ -648,6 +653,7 @@ listen<SendProgress>("send_progress", (event) => {
 			size: current?.size || 0,
 			totalFiles: current?.files || 0,
 			files: current?.filePaths ?? [],
+			networkPaths,
 		};
 		storeTransfer(newTransfer, current?.to?.endpointId);
 
@@ -676,6 +682,8 @@ listen<GetProgress>("get_progress", (event) => {
 		from,
 		ticket,
 		error,
+		networkPath,
+		networkPaths,
 	} = event.payload;
 	const { startInbound, updateInbound, deleteInbound, getInbound } =
 		useTransferStore.getState();
@@ -696,16 +704,24 @@ listen<GetProgress>("get_progress", (event) => {
 			size: totalSize ?? current?.size,
 			from: from ?? current?.from,
 			ticket: ticket ?? current?.ticket,
+			networkPath,
 		});
 		notifyTransferStarted(transferId, from ?? current?.from);
 	} else if (type === "progress") {
+		if (networkPath && getInbound(transferId)?.networkPath !== networkPath)
+			updateInbound(transferId, { networkPath });
+
 		scheduleProgress({
 			kind: "inbound",
 			id: transferId,
 			progress: progress || 0,
 		});
 	} else if (type === "done") {
-		updateInbound(transferId, { status: "exporting" });
+		updateInbound(transferId, {
+			status: "exporting",
+			networkPath,
+			networkPaths,
+		});
 	} else if (type === "error") {
 		const current = getInbound(transferId);
 
@@ -773,6 +789,7 @@ listen<ExportEvent>("export_event", (event) => {
 			size: current.size || 0,
 			totalFiles: current.files || paths?.length || 0,
 			files: paths,
+			networkPaths: current.networkPaths,
 		};
 		storeTransfer(newTransfer, current.from?.endpointId);
 

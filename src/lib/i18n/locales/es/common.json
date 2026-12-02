@@ -2,6 +2,7 @@
 	"type_column": "Tipo",
 	"size_column": "Tamaño",
 	"date_column": "Fecha",
+	"network_column": "Red",
 	"files_column": "Archivos",
 
 	"actions_section": "Acciones",

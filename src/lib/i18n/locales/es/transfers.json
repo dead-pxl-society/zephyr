@@ -35,5 +35,14 @@
 	"files_dialog_description_many": "{{count}} archivos · {{date}}",
 	"files_dialog_description_other": "{{count}} archivos · {{date}}",
 
-	"storage_transfers_description": "Un registro de todos los archivos que has enviado y recibido. Usa esta opción para borrar todo el historial de transferencias."
+	"storage_transfers_description": "Un registro de todos los archivos que has enviado y recibido. Usa esta opción para borrar todo el historial de transferencias.",
+
+	"path_direct": "Directa",
+	"path_relay": "Relay",
+	"path_custom": "Personalizada",
+	"path_mixed": "Mixta",
+	"path_direct_hint": "Enviado directamente entre dispositivos.",
+	"path_relay_hint": "Enviado a través de un relay. Sigue cifrado.",
+	"path_custom_hint": "Enviado por otro tipo de conexión.",
+	"path_mixed_hint": "La ruta cambió: {{paths}}"
 }

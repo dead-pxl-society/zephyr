@@ -31,5 +31,14 @@
 	"files_dialog_description_one": "{{count}} Datei · {{date}}",
 	"files_dialog_description_other": "{{count}} Dateien · {{date}}",
 
-	"storage_transfers_description": "Ein Protokoll aller gesendeten und empfangenen Dateien. Mit dieser Option löschst du den gesamten Übertragungsverlauf."
+	"storage_transfers_description": "Ein Protokoll aller gesendeten und empfangenen Dateien. Mit dieser Option löschst du den gesamten Übertragungsverlauf.",
+
+	"path_direct": "Direkt",
+	"path_relay": "Relay",
+	"path_custom": "Benutzerdefiniert",
+	"path_mixed": "Gemischt",
+	"path_direct_hint": "Direkt zwischen Geräten gesendet.",
+	"path_relay_hint": "Über ein Relay gesendet. Weiterhin verschlüsselt.",
+	"path_custom_hint": "Über eine andere Verbindungsart gesendet.",
+	"path_mixed_hint": "Route geändert: {{paths}}"
 }

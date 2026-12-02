@@ -39,6 +39,7 @@ use crate::{
     error::{Error, Result},
     net::{
         export::{ExportEvent, GetEventType, GetProgressEvent, next_transfer_id},
+        path::{ConnectionPaths, ObservedBlobs},
         proto::{
             device::{DEVICE_ALPN, DeviceMessage, DeviceProtocol},
             identity::{INFO_ALPN, IdentityMessage, IdentityProtocol},
@@ -151,6 +152,7 @@ pub struct Node {
     pub(crate) share: ShareProtocol,
     pub(crate) device: DeviceProtocol,
     pub(crate) blobs_pool: ConnectionPool,
+    pub(crate) blob_paths: ConnectionPaths,
     pub(crate) clip: ClipboardBlobs,
     /// Seeded with family roster addresses so off-LAN device dials resolve.
     pub(crate) memory_lookup: MemoryLookup,
@@ -221,8 +223,13 @@ impl Node {
         let memory_lookup = MemoryLookup::new();
         endpoint.address_lookup()?.add(memory_lookup.clone());
 
+        let blob_paths = ConnectionPaths::default();
+
         let router = iroh::protocol::Router::builder(endpoint.clone())
-            .accept(BLOBS_ALPN, blobs.clone())
+            .accept(
+                BLOBS_ALPN,
+                ObservedBlobs::new(blobs.clone(), blob_paths.clone()),
+            )
             .accept(CLIP_ALPN, clip_blobs)
             .accept(GOSSIP_ALPN, gossip.clone())
             .accept(INFO_ALPN, identity.clone())
@@ -239,6 +246,7 @@ impl Node {
             share,
             device,
             blobs_pool,
+            blob_paths,
             clip: ClipboardBlobs {
                 store: clip_store,
                 pool: clip_pool,
@@ -506,6 +514,8 @@ impl Node {
                     transfer_id,
                     ticket: None,
                     error: Some(e.to_string()),
+                    network_path: None,
+                    network_paths: None,
                 };
                 let _ = progress_tx.send(event);
             }

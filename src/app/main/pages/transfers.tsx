@@ -46,8 +46,20 @@ const fetchTransfers = async (page: number) => {
 		pagination: { offset, limit: LIMIT },
 	});
 
+	if (import.meta.env.DEV) {
+		const { applyTransfersMock } = await import("@/lib/store/transfers-mock");
+		return applyTransfersMock(transfers);
+	}
 	return transfers;
 };
+
+if (import.meta.env.DEV) {
+	import("@/lib/store/transfers-mock").then(({ installTransfersMock }) =>
+		installTransfersMock(() =>
+			queryClient.invalidateQueries({ queryKey: ["transfers"] }),
+		),
+	);
+}
 
 export const TansfersPage = () => {
 	const [page, setPage] = useState(0);

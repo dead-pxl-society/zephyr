@@ -35,5 +35,14 @@
 	"files_dialog_description_many": "{{count}} fichiers · {{date}}",
 	"files_dialog_description_other": "{{count}} fichiers · {{date}}",
 
-	"storage_transfers_description": "Un journal de tous les fichiers que vous avez envoyés et reçus. Effacez tout l'historique des transferts avec cette option."
+	"storage_transfers_description": "Un journal de tous les fichiers que vous avez envoyés et reçus. Effacez tout l'historique des transferts avec cette option.",
+
+	"path_direct": "Directe",
+	"path_relay": "Relais",
+	"path_custom": "Personnalisée",
+	"path_mixed": "Mixte",
+	"path_direct_hint": "Envoyé directement entre les appareils.",
+	"path_relay_hint": "Envoyé via un relais. Toujours chiffré.",
+	"path_custom_hint": "Envoyé par un autre type de connexion.",
+	"path_mixed_hint": "Itinéraire modifié : {{paths}}"
 }
