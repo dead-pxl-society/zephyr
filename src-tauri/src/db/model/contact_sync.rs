@@ -24,6 +24,7 @@ pub struct ContactEntry {
     pub endpoint_id: PublicKey,
     pub contact: bool,
     pub trust_level: TrustLevel,
+    pub alias: Option<String>,
     /// Used only to create a missing row.
     pub name: Option<String>,
     pub platform: Option<Platform>,
@@ -42,7 +43,9 @@ impl ContactEntry {
     }
 
     pub fn matches(&self, peer: &Peer) -> bool {
-        self.contact == (peer.kind == PeerKind::Contact) && self.trust_level == peer.trust_level
+        self.contact == (peer.kind == PeerKind::Contact)
+            && self.trust_level == peer.trust_level
+            && self.alias == peer.alias
     }
 }
 
@@ -65,6 +68,7 @@ impl ContactSyncState {
             endpoint_id: peer.endpoint_id,
             contact: peer.kind == PeerKind::Contact,
             trust_level: peer.trust_level.clone(),
+            alias: peer.alias.clone(),
             name: peer.name.clone(),
             platform: peer.platform.clone(),
             ticket: peer.ticket.clone(),
@@ -210,6 +214,7 @@ mod tests {
             endpoint_id,
             contact,
             trust_level: TrustLevel::Untrusted,
+            alias: None,
             name: None,
             platform: None,
             ticket: EndpointTicket::from(iroh::EndpointAddr::from(endpoint_id)),

@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import type { Parcel } from "@/lib/store/parcels";
 import { getOutboundTransfer, transferKey } from "@/lib/store/transfers";
 import { cn } from "@/lib/utils";
+import { peerDisplayName } from "@/lib/utils/peer";
 import type { Peer, PeerInfo } from "@/type";
 import { ContactSearch } from "./contact-search";
 import { ParcelManager } from "./parcel-manager";
@@ -93,7 +94,8 @@ export const ShareContent = ({
 			return;
 		}
 
-		if (onPush) onPush({ endpointId: peer.endpointId, name: peer.name });
+		if (onPush)
+			onPush({ endpointId: peer.endpointId, name: peerDisplayName(peer) });
 	};
 
 	useEffect(() => {

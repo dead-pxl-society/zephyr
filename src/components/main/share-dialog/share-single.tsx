@@ -13,6 +13,7 @@ import {
 	useTransferProgress,
 } from "@/lib/store/transfers";
 import { cn, humanReadableSize } from "@/lib/utils";
+import { peerDisplayName } from "@/lib/utils/peer";
 import type { Peer } from "@/type";
 
 interface ShareSingleSectionProps {
@@ -156,7 +157,7 @@ export const ShareSingleSection = ({
 			</div>
 			<div className="flex flex-col items-center">
 				<p className="line-clamp-1 font-medium">
-					{t("share:sharing_with", { peer: peer.name })}
+					{t("share:sharing_with", { peer: peerDisplayName(peer) })}
 				</p>
 				{parcel && (
 					<p className="w-2/3 text-center text-muted text-sm">

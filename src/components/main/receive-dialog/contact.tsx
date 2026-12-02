@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
 import { errorMessage } from "@/lib/errors";
+import { peerDisplayName } from "@/lib/utils/peer";
 import type { Peer } from "@/type";
 
 type ContactSectionProps = {
@@ -117,7 +118,8 @@ export const ContactSection = ({
 						{state === "error" && failureReason
 							? failureReason
 							: t(copy[state].description, {
-									contact: contact?.name || contact?.endpointId || "",
+									contact:
+										peerDisplayName(contact) || contact?.endpointId || "",
 								})}
 					</DialogDescription>
 				</motion.div>

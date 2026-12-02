@@ -1,6 +1,7 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import type { TFunction } from "i18next";
 import { motion } from "motion/react";
+import { peerDisplayName } from "@/lib/utils/peer";
 import type { Peer, Platform, TrustLevel } from "@/type";
 import { DicebearAvatar } from "../dicebear-avatar";
 import { HeroIcon } from "../hero-icon";
@@ -15,11 +16,13 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
+import { PeerName } from "./peer-selection";
 
 type ContactTableActions = {
 	onSend(peer: Peer): void;
 	onRemoveContact(dbId: string): void;
 	onToggleTrust(dbId: string, current: TrustLevel): void;
+	onClearAlias(peer: Peer): void;
 	onAddToPersonal?: (endpointId: string) => Promise<void>;
 };
 
@@ -63,14 +66,15 @@ export const createColumns = (
 	actions: ContactTableActions,
 ): ColumnDef<Peer>[] => [
 	{
-		accessorKey: "name",
+		id: "name",
+		accessorFn: (peer) => peerDisplayName(peer),
 		header: t("common:name"),
 		cell: ({ row }) => {
 			const peer = row.original;
 			return (
 				<div className="flex flex-row items-center gap-x-2">
-					<DicebearAvatar seed={peer.endpointId} className="h-6 w-6" />
-					{row.getValue("name")}
+					<DicebearAvatar seed={peer.endpointId} className="h-6 w-6 shrink-0" />
+					<PeerName peer={peer} />
 				</div>
 			);
 		},
@@ -107,6 +111,10 @@ export const createColumns = (
 
 			const handleToggleTrust = () => {
 				actions.onToggleTrust(peer.id, peer.trustLevel);
+			};
+
+			const handleClearAlias = () => {
+				actions.onClearAlias(peer);
 			};
 
 			return (
@@ -170,6 +178,18 @@ export const createColumns = (
 								/>{" "}
 								{t("peers:action_add_as_personal")}
 							</DropdownMenuItem>
+							{peer.alias && (
+								<DropdownMenuItem
+									className="hover:bg-black/10! dark:hover:bg-white/10!"
+									onClick={handleClearAlias}
+								>
+									<LucideIcon
+										name="pencil-off"
+										className="h-4 w-4 text-foreground"
+									/>{" "}
+									{t("peers:action_reset_name")}
+								</DropdownMenuItem>
+							)}
 							<DropdownMenuSeparator />
 							<DropdownMenuItem variant="destructive" onClick={handleRemove}>
 								<HeroIcon name="trash" className="h-4 w-4" />

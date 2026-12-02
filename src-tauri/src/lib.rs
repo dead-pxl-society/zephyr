@@ -168,6 +168,7 @@ pub fn run() {
             db::api::peer::update_peer,
             db::api::peer::endpoint_id_from_ticket,
             db::api::peer::add_contact_by_ticket_cmd,
+            db::api::peer::set_peer_alias,
             db::api::peer::block_peer,
             db::api::peer::unblock_peer,
             family::api::pair_device,

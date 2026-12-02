@@ -33,6 +33,7 @@
 	"action_add_contact": "連絡先を追加",
 	"action_add_device": "デバイスを追加",
 	"action_remove": "削除",
+	"action_reset_name": "相手の名前を使う",
 	"action_add_manually": "手動で追加",
 	"action_add_as_contact": "連絡先に追加",
 	"adding_contact": "連絡先に追加中",

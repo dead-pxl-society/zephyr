@@ -2,9 +2,11 @@ import type { ColumnDef } from "@tanstack/react-table";
 import type { TFunction } from "i18next";
 import { motion } from "motion/react";
 import { cn } from "@/lib/utils";
+import { peerDisplayName } from "@/lib/utils/peer";
 import type { DeviceView } from "@/type";
 import { DicebearAvatar } from "../dicebear-avatar";
 import { HeroIcon } from "../hero-icon";
+import { LucideIcon } from "../lucide-icon";
 import { PlatformIcon } from "../platform-icon";
 import { Button } from "../ui/button";
 import {
@@ -15,10 +17,12 @@ import {
 	DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
 import { getPlatformMeta } from "./contact-columns";
+import { PeerName } from "./peer-selection";
 
 type DeviceTableActions = {
 	onSend(device: DeviceView): void;
 	onRemove(device: DeviceView): void;
+	onClearAlias(device: DeviceView): void;
 };
 
 export const createDeviceColumns = (
@@ -27,7 +31,7 @@ export const createDeviceColumns = (
 ): ColumnDef<DeviceView>[] => [
 	{
 		id: "name",
-		accessorFn: (device) => device.peer.name,
+		accessorFn: (device) => peerDisplayName(device.peer),
 		header: t("common:name"),
 		cell: ({ row }) => {
 			const { peer, online } = row.original;
@@ -49,7 +53,7 @@ export const createDeviceColumns = (
 							</span>
 						</span>
 					</div>
-					{peer.name}
+					<PeerName peer={peer} />
 				</div>
 			);
 		},
@@ -79,6 +83,10 @@ export const createDeviceColumns = (
 
 			const handleRemove = () => {
 				actions.onRemove(device);
+			};
+
+			const handleClearAlias = () => {
+				actions.onClearAlias(device);
 			};
 
 			return (
@@ -116,6 +124,18 @@ export const createDeviceColumns = (
 							<DropdownMenuLabel>
 								{t("common:actions_section")}
 							</DropdownMenuLabel>
+							{device.peer.alias && (
+								<DropdownMenuItem
+									className="hover:bg-black/10! dark:hover:bg-white/10!"
+									onClick={handleClearAlias}
+								>
+									<LucideIcon
+										name="pencil-off"
+										className="h-4 w-4 text-foreground"
+									/>{" "}
+									{t("peers:action_reset_name")}
+								</DropdownMenuItem>
+							)}
 							<DropdownMenuItem variant="destructive" onClick={handleRemove}>
 								<HeroIcon name="trash" className="h-4 w-4" />
 								{t("peers:action_remove_device")}

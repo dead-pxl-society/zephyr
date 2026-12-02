@@ -17,6 +17,7 @@ import { toastError } from "@/lib/errors";
 import { usePrefersDark } from "@/lib/hooks/use-color-scheme";
 import { hydrateFamilyStore, useFamilyDevices } from "@/lib/store/family";
 import { hydratePeerStore, useNearbyPeers } from "@/lib/store/peers";
+import { peerDisplayName } from "@/lib/utils/peer";
 import { useOnboarding } from "../use-onboarding";
 
 const rootVariants: Variants = {
@@ -76,7 +77,7 @@ export const PersonalDevicesStep = () => {
 			.filter((peer) => !deviceShortIds.has(peer.endpointId.slice(0, 10)))
 			.map((peer) => ({
 				endpointId: peer.endpointId,
-				name: peer.peer?.name,
+				name: peerDisplayName(peer.peer),
 				platform: peer.peer?.platform,
 				actionLabel: t("peers:action_add_device"),
 				onAction: handleAddDevice(peer.endpointId),
@@ -154,7 +155,7 @@ export const PersonalDevicesStep = () => {
 								label={t("peers:personal_devices")}
 								devices={devices.map(({ peer, online }) => ({
 									endpointId: peer.endpointId,
-									name: peer.name,
+									name: peerDisplayName(peer),
 									platform: peer.platform,
 									online,
 								}))}

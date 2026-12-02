@@ -17,6 +17,8 @@ import {
 import { cn } from "@/lib/utils";
 import { TablePagination } from "./table-pagination";
 
+export const SELECTABLE_ROW_ATTR = "data-selectable-row";
+
 interface DataTableProps<TData, TValue> {
 	columns: ColumnDef<TData, TValue>[];
 	data: TData[];
@@ -27,6 +29,7 @@ interface DataTableProps<TData, TValue> {
 	className?: string;
 	onPageChange?: (newPage: number) => void;
 	onRowClick?: (row: TData) => void;
+	isRowSelected?: (row: TData) => boolean;
 }
 
 export function DataTable<TData, TValue>({
@@ -39,6 +42,7 @@ export function DataTable<TData, TValue>({
 	className,
 	onPageChange,
 	onRowClick,
+	isRowSelected,
 }: DataTableProps<TData, TValue>) {
 	const table = useReactTable({
 		data,
@@ -83,13 +87,16 @@ export function DataTable<TData, TValue>({
 						{table.getRowModel().rows.map((row) => (
 							<TableRow
 								key={row.id}
-								data-state={row.getIsSelected() && "selected"}
-								onClick={() => onRowClick?.(row.original)}
-								className={
-									onRowClick
-										? "group cursor-pointer border-border/60"
-										: "group border-border/60"
+								data-state={
+									(isRowSelected?.(row.original) ?? row.getIsSelected()) &&
+									"selected"
 								}
+								{...(isRowSelected && { [SELECTABLE_ROW_ATTR]: "" })}
+								onClick={() => onRowClick?.(row.original)}
+								className={cn(
+									"group border-border/60",
+									onRowClick && !isRowSelected && "cursor-pointer",
+								)}
 							>
 								{row.getVisibleCells().map((cell) => (
 									<TableCell key={cell.id}>

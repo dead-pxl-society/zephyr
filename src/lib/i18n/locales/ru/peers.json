@@ -33,6 +33,7 @@
 	"action_add_contact": "Добавить контакт",
 	"action_add_device": "Добавить устройство",
 	"action_remove": "Убрать",
+	"action_reset_name": "Использовать его имя",
 	"action_add_manually": "Добавить вручную",
 	"action_add_as_contact": "Добавить в контакты",
 	"adding_contact": "Добавление в контакты",

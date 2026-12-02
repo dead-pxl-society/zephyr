@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { DicebearAvatar } from "@/components/dicebear-avatar";
 import { Section, SectionTitle } from "@/components/settings/section";
 import { Button } from "@/components/ui/button";
+import { peerDisplayName } from "@/lib/utils/peer";
 import type { Peer } from "@/type";
 
 const fetchBlockedPeers = async () => {
@@ -45,7 +46,7 @@ export const BlockedPeersPage = () => {
 							<div className="flex flex-1 items-center gap-2">
 								<DicebearAvatar className="h-6 w-6" seed={peer.endpointId} />
 								<p className="line-clamp-1">
-									{peer.name ||
+									{peerDisplayName(peer) ||
 										t("peers:peer_default_name", {
 											id: peer.endpointId.slice(-4),
 										})}

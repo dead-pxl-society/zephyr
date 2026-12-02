@@ -24,32 +24,51 @@ fn is_tracked(peer: &Peer) -> bool {
         && (peer.kind == PeerKind::Contact || peer.trust_level == TrustLevel::Blocked)
 }
 
+#[derive(Clone, Debug, PartialEq)]
+pub struct PeerState {
+    pub kind: PeerKind,
+    pub trust_level: TrustLevel,
+    pub alias: Option<String>,
+}
+
+impl PeerState {
+    fn of(peer: &Peer) -> Self {
+        Self {
+            kind: peer.kind.clone(),
+            trust_level: peer.trust_level.clone(),
+            alias: peer.alias.clone(),
+        }
+    }
+}
+
 /// Skips our own id and family devices: the roster owns device rows.
 pub fn desired_state(
     entry: &ContactEntry,
     self_id: PublicKey,
     roster: Option<&SignedRoster>,
-    local: Option<(&PeerKind, &TrustLevel)>,
-) -> Option<(PeerKind, TrustLevel)> {
+    local: Option<&PeerState>,
+) -> Option<PeerState> {
     if entry.endpoint_id == self_id || roster.is_some_and(|r| r.contains(&entry.endpoint_id)) {
         return None;
     }
 
-    let kind = match local {
-        Some((PeerKind::Device, _)) => return None,
+    let kind = match local.map(|l| &l.kind) {
+        Some(PeerKind::Device) => return None,
         Some(_) if entry.contact => PeerKind::Contact,
-        Some((PeerKind::Contact, _)) => PeerKind::Stranger,
-        Some((kind, _)) => kind.clone(),
+        Some(PeerKind::Contact) => PeerKind::Stranger,
+        Some(kind) => kind.clone(),
         None if entry.contact => PeerKind::Contact,
         None if entry.trust_level == TrustLevel::Blocked => PeerKind::Stranger,
         None => return None,
     };
 
-    if local.is_some_and(|(k, t)| *k == kind && *t == entry.trust_level) {
-        return None;
-    }
+    let desired = PeerState {
+        kind,
+        trust_level: entry.trust_level.clone(),
+        alias: entry.alias.clone(),
+    };
 
-    Some((kind, entry.trust_level.clone()))
+    (local != Some(&desired)).then_some(desired)
 }
 
 /// Errors are only logged: the local change already happened.
@@ -106,6 +125,7 @@ pub async fn bootstrap(db: &Surreal<Db>, self_id: PublicKey) -> Result<()> {
             endpoint_id: p.endpoint_id,
             contact: p.kind == PeerKind::Contact,
             trust_level: p.trust_level.clone(),
+            alias: p.alias.clone(),
             name: p.name.clone(),
             platform: p.platform.clone(),
             ticket: p.ticket.clone(),
@@ -173,23 +193,23 @@ async fn apply_entry(
     entry: &ContactEntry,
 ) -> Result<bool> {
     let local = PeerController::get_by_endpoint_id(db, entry.endpoint_id).await?;
-    let Some((kind, trust_level)) = desired_state(
+    let Some(desired) = desired_state(
         entry,
         self_id,
         roster,
-        local.as_ref().map(|p| (&p.kind, &p.trust_level)),
+        local.as_ref().map(PeerState::of).as_ref(),
     ) else {
         return Ok(false);
     };
 
-    match local {
+    let peer = match local {
         Some(peer) => {
             let patch = PeerPatch {
-                kind: Some(kind),
-                trust_level: Some(trust_level),
+                kind: Some(desired.kind),
+                trust_level: Some(desired.trust_level),
                 ..Default::default()
             };
-            PeerController::update(db, &peer.id.to_string(), &patch).await?;
+            PeerController::update(db, &peer.id.to_string(), &patch).await?
         }
         None => {
             let new_peer = NewPeer {
@@ -197,14 +217,18 @@ async fn apply_entry(
                 ticket: entry.ticket.clone(),
                 name: entry.name.clone(),
                 platform: entry.platform.clone(),
-                kind: Some(kind),
-                trust_level: Some(trust_level),
+                kind: Some(desired.kind),
+                trust_level: Some(desired.trust_level),
                 created_at: None,
                 updated_at: None,
                 last_seen: None,
             };
-            PeerController::create(db, &new_peer).await?;
+            PeerController::create(db, &new_peer).await?
         }
+    };
+
+    if peer.alias != desired.alias {
+        PeerController::set_alias(db, &peer, desired.alias).await?;
     }
 
     Ok(true)
@@ -243,11 +267,20 @@ mod tests {
             endpoint_id: endpoint,
             contact,
             trust_level,
+            alias: None,
             name: None,
             platform: None,
             ticket: EndpointTicket::from(iroh::EndpointAddr::from(endpoint)),
             stamp: 1,
             author: SecretKey::generate().public(),
+        }
+    }
+
+    fn state(kind: PeerKind, trust_level: TrustLevel) -> PeerState {
+        PeerState {
+            kind,
+            trust_level,
+            alias: None,
         }
     }
 
@@ -289,8 +322,8 @@ mod tests {
 
         let other = SecretKey::generate().public();
         let e = entry(other, false, TrustLevel::Untrusted);
-        let local = (&PeerKind::Device, &TrustLevel::Trusted);
-        assert_eq!(desired_state(&e, me.public(), None, Some(local)), None);
+        let local = state(PeerKind::Device, TrustLevel::Trusted);
+        assert_eq!(desired_state(&e, me.public(), None, Some(&local)), None);
     }
 
     #[test]
@@ -298,8 +331,8 @@ mod tests {
         let me = SecretKey::generate().public();
         let x = SecretKey::generate().public();
         let e = entry(x, true, TrustLevel::Untrusted);
-        let local = (&PeerKind::Contact, &TrustLevel::Untrusted);
-        assert_eq!(desired_state(&e, me, None, Some(local)), None);
+        let local = state(PeerKind::Contact, TrustLevel::Untrusted);
+        assert_eq!(desired_state(&e, me, None, Some(&local)), None);
     }
 
     #[test]
@@ -310,13 +343,13 @@ mod tests {
         let e = entry(x, true, TrustLevel::Trusted);
         assert_eq!(
             desired_state(&e, me, None, None),
-            Some((PeerKind::Contact, TrustLevel::Trusted))
+            Some(state(PeerKind::Contact, TrustLevel::Trusted))
         );
 
         let e = entry(x, false, TrustLevel::Blocked);
         assert_eq!(
             desired_state(&e, me, None, None),
-            Some((PeerKind::Stranger, TrustLevel::Blocked))
+            Some(state(PeerKind::Stranger, TrustLevel::Blocked))
         );
     }
 
@@ -324,7 +357,8 @@ mod tests {
     fn tombstone_for_unknown_peer_creates_nothing() {
         let me = SecretKey::generate().public();
         let x = SecretKey::generate().public();
-        let e = entry(x, false, TrustLevel::Untrusted);
+        let mut e = entry(x, false, TrustLevel::Untrusted);
+        e.alias = Some("Ada".to_string());
         assert_eq!(desired_state(&e, me, None, None), None);
     }
 
@@ -333,10 +367,10 @@ mod tests {
         let me = SecretKey::generate().public();
         let x = SecretKey::generate().public();
         let e = entry(x, false, TrustLevel::Untrusted);
-        let local = (&PeerKind::Contact, &TrustLevel::Untrusted);
+        let local = state(PeerKind::Contact, TrustLevel::Untrusted);
         assert_eq!(
-            desired_state(&e, me, None, Some(local)),
-            Some((PeerKind::Stranger, TrustLevel::Untrusted))
+            desired_state(&e, me, None, Some(&local)),
+            Some(state(PeerKind::Stranger, TrustLevel::Untrusted))
         );
     }
 
@@ -344,18 +378,40 @@ mod tests {
     fn block_keeps_kind_and_trust_follows_entry() {
         let me = SecretKey::generate().public();
         let x = SecretKey::generate().public();
+        let local = state(PeerKind::Contact, TrustLevel::Untrusted);
 
         let e = entry(x, true, TrustLevel::Blocked);
-        let local = (&PeerKind::Contact, &TrustLevel::Untrusted);
         assert_eq!(
-            desired_state(&e, me, None, Some(local)),
-            Some((PeerKind::Contact, TrustLevel::Blocked))
+            desired_state(&e, me, None, Some(&local)),
+            Some(state(PeerKind::Contact, TrustLevel::Blocked))
         );
 
         let e = entry(x, true, TrustLevel::Trusted);
         assert_eq!(
-            desired_state(&e, me, None, Some(local)),
-            Some((PeerKind::Contact, TrustLevel::Trusted))
+            desired_state(&e, me, None, Some(&local)),
+            Some(state(PeerKind::Contact, TrustLevel::Trusted))
         );
+    }
+
+    #[test]
+    fn alias_is_set_and_cleared() {
+        let me = SecretKey::generate().public();
+        let x = SecretKey::generate().public();
+        let plain = state(PeerKind::Contact, TrustLevel::Untrusted);
+        let aliased = PeerState {
+            alias: Some("Ada".to_string()),
+            ..plain.clone()
+        };
+
+        let mut e = entry(x, true, TrustLevel::Untrusted);
+        e.alias = Some("Ada".to_string());
+        assert_eq!(
+            desired_state(&e, me, None, Some(&plain)),
+            Some(aliased.clone())
+        );
+        assert_eq!(desired_state(&e, me, None, Some(&aliased)), None);
+
+        e.alias = None;
+        assert_eq!(desired_state(&e, me, None, Some(&aliased)), Some(plain));
     }
 }

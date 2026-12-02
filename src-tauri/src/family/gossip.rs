@@ -423,6 +423,7 @@ mod tests {
             endpoint_id,
             contact: true,
             trust_level: crate::db::model::peer::TrustLevel::Trusted,
+            alias: Some("Ada".to_string()),
             name: Some("Ada Lovelace".to_string()),
             platform: Some(Platform::Macos),
             ticket: iroh_tickets::endpoint::EndpointTicket::from(iroh::EndpointAddr::from(

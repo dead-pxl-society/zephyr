@@ -48,6 +48,7 @@ pub struct Peer {
     #[surreal(wrap)]
     pub ticket: EndpointTicket,
     pub name: Option<String>,
+    pub alias: Option<String>,
     pub platform: Option<Platform>,
     pub last_seen: Option<Datetime>,
 
@@ -206,6 +207,17 @@ impl PeerController {
         Ok(peers)
     }
 
+    pub async fn set_alias(db: &Surreal<Db>, peer: &Peer, alias: Option<String>) -> Result<Peer> {
+        let mut results = db
+            .query("UPDATE ONLY $id SET alias = $alias, updated_at = time::now()")
+            .bind(("id", peer.id.clone().0))
+            .bind(("alias", alias))
+            .await?;
+
+        let updated: Option<Peer> = results.take(0)?;
+        updated.ok_or(Error::StoreData("peer".to_string()))
+    }
+
     pub async fn get_blocked(db: &Surreal<Db>) -> Result<Vec<Peer>> {
         let mut results = db
             .query("SELECT * FROM peer WHERE trust_level = $trust_level")
@@ -336,7 +348,7 @@ fn filter_conditions(pagination: &PaginationParameters<PeerFilters>) -> String {
 
         if search_term(filters).is_some() {
             conditions.push(
-                "(name IS NOT NONE AND string::lowercase(name) CONTAINS $search)".to_string(),
+                "((name IS NOT NONE AND string::lowercase(name) CONTAINS $search) OR (alias IS NOT NONE AND string::lowercase(alias) CONTAINS $search))".to_string(),
             );
         }
     }

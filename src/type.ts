@@ -107,6 +107,7 @@ export interface Peer {
 	endpointId: string;
 	ticket: string;
 	name?: string;
+	alias?: string;
 	platform?: Platform;
 	trustLevel: TrustLevel;
 	kind: PeerKind;

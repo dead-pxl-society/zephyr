@@ -13,6 +13,7 @@ import { useTranslation } from "react-i18next";
 import { usePeerStore } from "@/lib/store/peers";
 import { queryClient } from "@/lib/store/react-query";
 import { cn } from "@/lib/utils";
+import { peerDisplayName } from "@/lib/utils/peer";
 import type { Peer } from "@/type";
 import { DicebearAvatar } from "../dicebear-avatar";
 import { HeroIcon, type HeroIconName } from "../hero-icon";
@@ -215,7 +216,7 @@ export const PeerWideCard = forwardRef(
 									className="h-10 w-10"
 								/>
 								<p className="line-clamp-2 max-w-[calc(100%-56px)] text-sm antialiased">
-									{peer.name || peer.endpointId || ""}
+									{peerDisplayName(peer) || peer.endpointId || ""}
 								</p>
 							</div>
 						</div>

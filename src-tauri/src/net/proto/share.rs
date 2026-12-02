@@ -211,7 +211,7 @@ impl ProtocolHandler for ShareProtocol {
 
         let peer_info = PeerInfo {
             endpoint_id: node_id,
-            name: peer.name,
+            name: peer.alias.or(peer.name),
         };
 
         if peer.trust_level == TrustLevel::Trusted {
