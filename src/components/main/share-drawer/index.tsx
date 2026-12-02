@@ -23,6 +23,7 @@ import {
 	pushParcelToPeer,
 	transferKey,
 } from "@/lib/store/transfers";
+import { peerDisplayName } from "@/lib/utils/peer";
 import type { ImportError, Peer, PeerInfo, ShareDrawerProps } from "@/type";
 import { DynamicDrawer, type DynamicDrawerHandles } from "../dynamic-drawer";
 import { ImportSection } from "./import";
@@ -206,7 +207,7 @@ export const ShareDrawer = forwardRef(
 				return peer ? (
 					<div className="py-6">
 						<Drawer.Title className="sr-only">
-							{t("sharing_with", { peer: peer.name })}
+							{t("sharing_with", { peer: peerDisplayName(peer) })}
 						</Drawer.Title>
 						<ShareSingleSection
 							peer={peer}
