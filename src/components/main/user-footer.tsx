@@ -84,9 +84,6 @@ export const UserFooter = ({ user }: UserFooterProps) => {
 
 	return (
 		<TooltipProvider delayDuration={1000} skipDelayDuration={500}>
-			{/* Non-modal: a modal menu sets pointer-events: none on <body>, which
-			    drops :hover from the trigger and makes it flash its unhovered
-			    state when the menu closes until the pointer moves again. */}
 			<DropdownMenu modal={false} open={menuOpen} onOpenChange={setMenuOpen}>
 				<DropdownMenuTrigger className="group">
 					<div className="absolute bottom-0 w-full px-1">
@@ -135,9 +132,7 @@ export const UserFooter = ({ user }: UserFooterProps) => {
 						</div>
 					</div>
 				</DropdownMenuTrigger>
-				{/* The glass sits on top of the menu's opaque background so the menu
-				    stays readable over the page while matching the open trigger. */}
-				<DropdownMenuContent className="pill-surface glass-pill ml-2 w-[208px] windows:dark:bg-neutral-800">
+				<DropdownMenuContent className="pill-surface glass-pill ml-2 w-[208px] border-none windows:dark:bg-neutral-800">
 					<DropdownMenuLabel className="text-xs">
 						{t("common:device")}
 					</DropdownMenuLabel>
