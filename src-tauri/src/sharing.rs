@@ -1,6 +1,6 @@
 use std::{path::PathBuf, str::FromStr};
 
-use iroh_blobs::ticket::BlobTicket;
+use iroh_blobs::{Hash, ticket::BlobTicket};
 use iroh_tickets::endpoint::EndpointTicket;
 use tauri::{Emitter, Manager};
 use tauri_plugin_clipboard_manager::ClipboardExt;
@@ -8,12 +8,12 @@ use tokio::sync::mpsc::{self, unbounded_channel};
 
 use crate::{
     db::api::peer::add_contact_by_ticket,
-    error::Result,
+    error::{Error, Result},
     events::{ImportErrorEvent, ShareRequest, ShareResponse, ShareResponseType},
     net::{
         api::download_inner,
         node::{ImportProgress, ImportProgressType},
-        proto::share::ShareMessage,
+        proto::share::{ShareInfo, ShareMessage},
     },
     state::AppState,
     transfer::{handle_export_events, handle_get_progress},
@@ -25,6 +25,43 @@ use crate::{
     },
     window::{hide_window, show_window},
 };
+
+fn spawn_import_progress(app: tauri::AppHandle) -> mpsc::UnboundedSender<ImportProgress> {
+    let (progress_tx, mut progress_rx) = unbounded_channel::<ImportProgress>();
+
+    tauri::async_runtime::spawn(async move {
+        let mut throttle = ProgressThrottle::new(PROGRESS_INTERVAL);
+        while let Some(msg) = progress_rx.recv().await {
+            match msg.event_type {
+                // The UI tracks import progress through outboard ticks only.
+                ImportProgressType::CopyProgress => continue,
+                ImportProgressType::OutboardProgress => {
+                    if !throttle.ready(msg.key.clone()) {
+                        continue;
+                    }
+                }
+                ImportProgressType::Done | ImportProgressType::Error => throttle.forget(&msg.key),
+                _ => {}
+            }
+            let _ = app.emit("import_progress", &msg);
+        }
+    });
+
+    progress_tx
+}
+
+fn emit_share_ready(app: &tauri::AppHandle, parcel: Parcel, share_info: ShareInfo, hash: Hash) {
+    let final_parcel = Parcel {
+        total_files: Some(share_info.total_files),
+        size: Some(share_info.size),
+        ticket: Some(share_info.ticket.to_string()),
+        hash: Some(hash.to_string()),
+        ..parcel
+    };
+
+    let _ = app.emit("share_ready", &final_parcel);
+    let _ = app.emit("parcel", &final_parcel);
+}
 
 pub(crate) fn handle_selected_files(
     paths: Vec<PathBuf>,
@@ -48,28 +85,7 @@ pub(crate) fn handle_selected_files(
     let parcel = parcel.clone();
 
     tauri::async_runtime::spawn(async move {
-        let (progress_tx, mut progress_rx) = unbounded_channel::<ImportProgress>();
-
-        let app_clone = app.clone();
-        tauri::async_runtime::spawn(async move {
-            let mut throttle = ProgressThrottle::new(PROGRESS_INTERVAL);
-            while let Some(msg) = progress_rx.recv().await {
-                match msg.event_type {
-                    // The UI tracks import progress through outboard ticks only.
-                    ImportProgressType::CopyProgress => continue,
-                    ImportProgressType::OutboardProgress => {
-                        if !throttle.ready(msg.key.clone()) {
-                            continue;
-                        }
-                    }
-                    ImportProgressType::Done | ImportProgressType::Error => {
-                        throttle.forget(&msg.key)
-                    }
-                    _ => {}
-                }
-                let _ = app_clone.emit("import_progress", &msg);
-            }
-        });
+        let progress_tx = spawn_import_progress(app.clone());
 
         let imported = match node {
             Ok(node) => {
@@ -81,18 +97,8 @@ pub(crate) fn handle_selected_files(
 
         match imported {
             Ok((share_info, hash, tag)) => {
-                let final_parcel = Parcel {
-                    total_files: Some(share_info.total_files),
-                    size: Some(share_info.size),
-                    ticket: Some(share_info.ticket.to_string()),
-                    hash: Some(hash.to_string()),
-                    ..parcel
-                };
-
                 parcel_cache.add(parcel.id, tag);
-
-                let _ = app.emit("share_ready", &final_parcel);
-                let _ = app.emit("parcel", &final_parcel);
+                emit_share_ready(&app, parcel, share_info, hash);
             }
             Err(error) => {
                 eprintln!("[import] parcel {} failed: {error}", parcel.id);
@@ -101,6 +107,66 @@ pub(crate) fn handle_selected_files(
                     error,
                 };
                 let _ = app.emit("import_error", &event);
+            }
+        }
+    });
+}
+
+enum ParcelChange {
+    Add(Vec<PathBuf>),
+    Remove(Vec<String>),
+}
+
+pub(crate) fn handle_parcel_add(paths: Vec<PathBuf>, handle: &tauri::AppHandle, parcel: &Parcel) {
+    spawn_parcel_update(ParcelChange::Add(paths), handle, parcel);
+}
+
+/// `names` holds collection entry names, not file system paths.
+pub(crate) fn handle_parcel_remove(names: Vec<String>, handle: &tauri::AppHandle, parcel: &Parcel) {
+    spawn_parcel_update(ParcelChange::Remove(names), handle, parcel);
+}
+
+/// On failure the parcel keeps its previous collection and ticket, so the
+/// error event must not make the UI discard the parcel.
+fn spawn_parcel_update(change: ParcelChange, handle: &tauri::AppHandle, parcel: &Parcel) {
+    let app = handle.clone();
+    let _ = app.emit("parcel", parcel);
+
+    let Some(state) = app.try_state::<AppState>() else {
+        eprintln!("[import] app state not initialized, ignoring parcel update");
+        return;
+    };
+
+    let node = state.node();
+    let parcel_cache = state.parcel_cache();
+    let parcel = parcel.clone();
+
+    tauri::async_runtime::spawn(async move {
+        let updated = async {
+            let node = node?;
+            let root = parcel_cache.hash(parcel.id).ok_or(Error::ParcelNotFound)?;
+            let (share_info, hash, tag) = match change {
+                ParcelChange::Add(paths) => {
+                    let progress_tx = spawn_import_progress(app.clone());
+                    node.add_parcel_files(root, paths, parcel.id, progress_tx)
+                        .await?
+                }
+                ParcelChange::Remove(names) => node.remove_parcel_files(root, names).await?,
+            };
+            parcel_cache.swap(parcel.id, root, tag)?;
+            Ok::<_, Error>((share_info, hash))
+        }
+        .await;
+
+        match updated {
+            Ok((share_info, hash)) => emit_share_ready(&app, parcel, share_info, hash),
+            Err(error) => {
+                eprintln!("[import] parcel {} update failed: {error}", parcel.id);
+                let event = ImportErrorEvent {
+                    parcel_id: parcel.id,
+                    error,
+                };
+                let _ = app.emit("parcel_update_error", &event);
             }
         }
     });

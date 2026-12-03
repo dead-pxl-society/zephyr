@@ -33,9 +33,21 @@
 	"drop_files_title": "Drop 'em",
 	"drop_files_description": "Drop your files to start sharing",
 
+	"dropped_files_title": "Add to this transfer?",
+	"dropped_files_description": "Only people you send to from now on will get the new files.",
+	"add_to_transfer": "Add",
+	"start_new_transfer": "New transfer",
+	"action_remove": "Remove",
+	"remove_all_blocked": "Wait for sending to finish to remove every file.",
+	"remove_all_title": "Remove all files?",
+	"remove_all_description": "This transfer will end and the share window will close.",
+	"remove_all_confirm": "Remove all",
+
 	"importing_title": "Getting your files ready",
 	"importing_description_one": "Preparing {{count}} file",
 	"importing_description_other": "Preparing {{count}} files",
+	"importing_new_files_title": "Importing new files",
+	"status_importing": "Importing",
 
 	"file_preview_alt": "Current file preview",
 

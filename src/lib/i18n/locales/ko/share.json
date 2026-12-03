@@ -30,8 +30,20 @@
 	"drop_files_title": "놓으세요",
 	"drop_files_description": "파일을 놓으면 공유가 시작됩니다",
 
+	"dropped_files_title": "이 전송에 추가할까요?",
+	"dropped_files_description": "새 파일은 지금부터 보내는 사람에게만 전달됩니다.",
+	"add_to_transfer": "추가",
+	"start_new_transfer": "새 전송",
+	"action_remove": "제거",
+	"remove_all_blocked": "모든 파일을 제거하려면 전송이 끝날 때까지 기다려 주세요.",
+	"remove_all_title": "모든 파일을 제거할까요?",
+	"remove_all_description": "이 전송이 종료되고 공유 창이 닫힙니다.",
+	"remove_all_confirm": "모두 제거",
+
 	"importing_title": "파일을 준비하고 있습니다",
 	"importing_description_other": "파일 {{count}}개 준비 중",
+	"importing_new_files_title": "새 파일 가져오는 중",
+	"status_importing": "가져오는 중",
 
 	"file_preview_alt": "현재 파일 미리보기",
 

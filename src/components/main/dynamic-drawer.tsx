@@ -27,7 +27,9 @@ type DynamicDrawerProps = {
 	hideClose?: boolean;
 	preventClose?: boolean;
 	fullscreen?: boolean;
+	edgeToEdge?: boolean;
 	className?: string;
+	overlayClassName?: string;
 	contentClassName?: string;
 	onOpenChange?: (open: boolean) => void;
 	onClosed?: () => void;
@@ -41,8 +43,10 @@ export const DynamicDrawer = forwardRef(
 			viewKey,
 			preventClose,
 			fullscreen,
+			edgeToEdge,
 			hideClose,
 			className,
+			overlayClassName,
 			contentClassName,
 			onOpenChange,
 			onClosed,
@@ -112,15 +116,25 @@ export const DynamicDrawer = forwardRef(
 			<Drawer.Root open={open} onOpenChange={handleOpenChange}>
 				<Drawer.Portal>
 					<Drawer.Overlay
-						className="fixed inset-0 z-10 bg-black/20"
+						className={cn(
+							"fixed inset-0 z-10 bg-black/20",
+							edgeToEdge && "macos-glass:rounded-3xl",
+							overlayClassName,
+						)}
 						onClick={preventClose ? undefined : dismiss}
 					/>
 					<Drawer.Content
 						asChild
 						onEscapeKeyDown={onEscapeKeyDown}
 						className={cn(
-							"fixed right-4 bottom-4 z-10 mx-auto max-w-[361px] overflow-hidden rounded-[36px] bg-background-popup outline-none md:mx-auto md:w-full",
-							fullscreen ? "left-4" : "left-[calc(1rem+224px)]",
+							"fixed z-10 overflow-hidden bg-background-popup outline-none",
+							edgeToEdge
+								? // Square corners would show past the transparent glass window's rounded edge.
+									"inset-x-0 bottom-0 rounded-t-[28px] macos-glass:rounded-b-3xl"
+								: [
+										"right-4 bottom-4 mx-auto max-w-[361px] rounded-[36px] md:mx-auto md:w-full",
+										fullscreen ? "left-4" : "left-[calc(1rem+224px)]",
+									],
 							!open && "bottom-0",
 							className,
 						)}

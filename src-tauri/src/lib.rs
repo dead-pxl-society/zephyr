@@ -145,6 +145,8 @@ pub fn run() {
             delete_resumable_transfers,
             net::api::download,
             net::api::import,
+            net::api::add_parcel_files,
+            net::api::remove_parcel_files,
             net::api::push,
             net::api::answer_share_request,
             net::api::cancel_share_request,

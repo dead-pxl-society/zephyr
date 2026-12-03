@@ -393,6 +393,19 @@ export const useOutboundTransfersForPeer = (endpointId: string) => {
 export const isActiveOutbound = (status: PeerStatus) =>
 	ACTIVE_OUTBOUND.has(status);
 
+export const useHasActiveOutbound = (parcelId: number | undefined) =>
+	useTransferStore((s) =>
+		parcelId === undefined
+			? false
+			: s.outboundIds.some((key) => {
+					const transfer = s.outbound[key];
+					return (
+						transfer?.parcelId === parcelId &&
+						ACTIVE_OUTBOUND.has(transfer.status)
+					);
+				}),
+	);
+
 const storeTransfer = async (
 	newTransfer: Partial<StoredTransfer>,
 	peer: string | undefined = undefined,
