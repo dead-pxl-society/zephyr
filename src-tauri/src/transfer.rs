@@ -226,7 +226,7 @@ pub(crate) async fn handle_get_progress(
         if msg.event_type == GetEventType::Started {
             total_size = msg.total_size;
             if chime_on_start {
-                let _ = app.emit("sound:play", "chime");
+                let _ = app.emit("sound:play", "loading");
             }
         }
 

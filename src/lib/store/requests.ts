@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { emit, listen } from "@tauri-apps/api/event";
+import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { play } from "cuelume";
 import { useMemo } from "react";
@@ -118,6 +118,7 @@ const notifyRequest = async (
 		],
 	});
 	if (!shown) requestNotifications.delete(id);
+	return shown;
 };
 
 const notifyShareRequest = (request: StoredShareRequest) => {
@@ -177,7 +178,7 @@ const answerShareFromNotification = async (
 	removeStoredRequest(request);
 	try {
 		await answerShareRequest(request, accepted);
-		play(accepted ? "ready" : "whisper");
+		play(accepted ? "ready" : "warning");
 	} catch (e) {
 		if (!accepted) {
 			console.error("[requests] reject failed", e);
@@ -210,7 +211,7 @@ const answerDeviceFromNotification = async (
 			sessionId: request.sessionId,
 			accepted: false,
 		});
-		play("whisper");
+		play("warning");
 	} catch (e) {
 		console.error("[requests] reject failed", e);
 	}
@@ -255,8 +256,9 @@ listen<ShareRequest>("share_request", (event) => {
 	appendRequest(request);
 
 	if (currentWindow.label === "main") {
-		emit("sound:play", "chime");
-		notifyShareRequest(request);
+		notifyShareRequest(request).then((shown) => {
+			if (!shown) play("attention");
+		});
 	}
 });
 
@@ -330,7 +332,7 @@ listen("shortcut:reject", async () => {
 				accepted: false,
 			});
 		}
-		play("whisper");
+		play("warning");
 	} catch (e) {
 		console.error("[requests] reject failed", e);
 	}
