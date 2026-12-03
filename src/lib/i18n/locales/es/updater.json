@@ -7,9 +7,12 @@
 	"action_check_now": "Buscar actualizaciones",
 	"action_checking": "Buscando…",
 	"update_available": "Actualización disponible",
+	"announcement": "Ya llegó Zephyr {{version}}",
 	"action_update_now": "Actualizar a {{version}}",
 	"action_downloading": "Descargando…",
-	"action_downloading_percent": "Descargando… {{percent}}%",
+	"action_downloading_percent": "Descargando · {{percent}}%",
 	"setting_update_available": "La versión {{version}} está disponible.",
-	"action_installing": "Instalando…"
+	"action_installing": "Instalando…",
+	"installed": "Actualización instalada",
+	"install_failed": "Error al actualizar"
 }

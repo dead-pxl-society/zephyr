@@ -2,12 +2,15 @@ import { relaunch } from "@tauri-apps/plugin-process";
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { create } from "zustand";
 
+const INSTALLED_HOLD_MS = 1_500;
+
 export type UpdateStatus =
 	| "idle"
 	| "checking"
 	| "available"
 	| "downloading"
 	| "installing"
+	| "installed"
 	| "error";
 
 interface UpdaterStore {
@@ -16,8 +19,11 @@ interface UpdaterStore {
 	downloaded: number;
 	total: number | null;
 	error: string | null;
+	announcementDismissed: boolean;
+	installFailed: boolean;
 
 	check(): Promise<boolean>;
+	dismissAnnouncement(): void;
 	downloadAndInstall(): Promise<void>;
 }
 
@@ -29,15 +35,24 @@ export const useUpdaterStore = create<UpdaterStore>((set, get) => ({
 	downloaded: 0,
 	total: null,
 	error: null,
+	announcementDismissed: false,
+	installFailed: false,
+
+	dismissAnnouncement: () => set({ announcementDismissed: true }),
 
 	check: async () => {
 		if (get().status === "checking") return false;
 
-		if (get().status === "downloading" || get().status === "installing") {
+		const { status } = get();
+		if (
+			status === "downloading" ||
+			status === "installing" ||
+			status === "installed"
+		) {
 			return true;
 		}
 
-		set({ status: "checking", error: null });
+		set({ status: "checking", error: null, installFailed: false });
 
 		try {
 			const update = await check();
@@ -64,9 +79,20 @@ export const useUpdaterStore = create<UpdaterStore>((set, get) => ({
 		if (!update) return;
 
 		const { status } = get();
-		if (status === "downloading" || status === "installing") return;
+		if (
+			status === "downloading" ||
+			status === "installing" ||
+			status === "installed"
+		)
+			return;
 
-		set({ status: "downloading", downloaded: 0, total: null, error: null });
+		set({
+			status: "downloading",
+			downloaded: 0,
+			total: null,
+			error: null,
+			installFailed: false,
+		});
 
 		try {
 			await update.downloadAndInstall((event) => {
@@ -85,12 +111,13 @@ export const useUpdaterStore = create<UpdaterStore>((set, get) => ({
 				}
 			});
 
-			if (get().status !== "installing") set({ status: "installing" });
-
+			set({ status: "installed" });
+			// Lets the success state show before the window goes away.
+			await new Promise((resolve) => setTimeout(resolve, INSTALLED_HOLD_MS));
 			await relaunch();
 		} catch (exception) {
 			console.error("[updater.downloadAndInstall] Error:", exception);
-			set({ status: "error", error: String(exception) });
+			set({ status: "error", error: String(exception), installFailed: true });
 		}
 	},
 }));

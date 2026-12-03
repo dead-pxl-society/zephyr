@@ -7,9 +7,12 @@
 	"action_check_now": "检查更新",
 	"action_checking": "检查中…",
 	"update_available": "有可用更新",
+	"announcement": "Zephyr {{version}} 已推出",
 	"action_update_now": "更新到 {{version}}",
 	"action_downloading": "正在下载…",
-	"action_downloading_percent": "正在下载… {{percent}}%",
+	"action_downloading_percent": "正在下载 · {{percent}}%",
 	"setting_update_available": "版本 {{version}} 可用。",
-	"action_installing": "正在安装…"
+	"action_installing": "正在安装…",
+	"installed": "更新已安装",
+	"install_failed": "更新失败"
 }

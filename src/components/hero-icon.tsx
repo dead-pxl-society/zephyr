@@ -28,6 +28,7 @@ import {
 	ExclamationTriangleIcon as ExclamationTriangleIconMicro,
 	FolderArrowDownIcon as FolderArrowDownIconMicro,
 	FolderIcon as FolderIconMicro,
+	InformationCircleIcon as InformationCircleIconMicro,
 	MagnifyingGlassIcon as MagnifyingGlassIconMicro,
 	NoSymbolIcon as NoSymbolIconMicro,
 	PaperAirplaneIcon as PaperAirplaneIconMicro,
@@ -73,6 +74,7 @@ import {
 	ExclamationTriangleIcon as ExclamationTriangleIconMini,
 	FolderArrowDownIcon as FolderArrowDownIconMini,
 	FolderIcon as FolderIconMini,
+	InformationCircleIcon as InformationCircleIconMini,
 	MagnifyingGlassIcon as MagnifyingGlassIconMini,
 	NoSymbolIcon as NoSymbolIconMini,
 	PaperAirplaneIcon as PaperAirplaneIconMini,
@@ -117,6 +119,7 @@ import {
 	ExclamationTriangleIcon as ExclamationTriangleIconOutline,
 	FolderArrowDownIcon as FolderArrowDownIconOutline,
 	FolderIcon as FolderIconOutline,
+	InformationCircleIcon as InformationCircleIconOutline,
 	MagnifyingGlassIcon as MagnifyingGlassIconOutline,
 	NoSymbolIcon as NoSymbolIconOutline,
 	PaperAirplaneIcon as PaperAirplaneIconOutline,
@@ -161,6 +164,7 @@ import {
 	ExclamationTriangleIcon as ExclamationTriangleIconSolid,
 	FolderArrowDownIcon as FolderArrowDownIconSolid,
 	FolderIcon as FolderIconSolid,
+	InformationCircleIcon as InformationCircleIconSolid,
 	MagnifyingGlassIcon as MagnifyingGlassIconSolid,
 	NoSymbolIcon as NoSymbolIconSolid,
 	PaperAirplaneIcon as PaperAirplaneIconSolid,
@@ -203,6 +207,7 @@ export type HeroIconName =
 	| "arrows-up-down"
 	| "folder-arrow-down"
 	| "folder"
+	| "information-circle"
 	| "magnifying-glass"
 	| "signal"
 	| "signal-slash"
@@ -468,6 +473,14 @@ export const HeroIcon = ({
 				if (iconStyle === "mini") return <ClockIconMini {...props} />;
 				if (iconStyle === "micro") return <ClockIconMicro {...props} />;
 				return <ClockIconOutline {...props} />;
+			case "information-circle":
+				if (iconStyle === "solid")
+					return <InformationCircleIconSolid {...props} />;
+				if (iconStyle === "mini")
+					return <InformationCircleIconMini {...props} />;
+				if (iconStyle === "micro")
+					return <InformationCircleIconMicro {...props} />;
+				return <InformationCircleIconOutline {...props} />;
 			case "x-circle":
 				if (iconStyle === "solid") return <XCircleIconSolid {...props} />;
 				if (iconStyle === "mini") return <XCircleIconMini {...props} />;
