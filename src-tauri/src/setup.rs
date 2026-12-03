@@ -54,7 +54,7 @@ pub(crate) async fn initialize(handle: &tauri::AppHandle) -> Result<()> {
     setup_node(handle, user).await?;
 
     if let Err(e) = crate::shortcuts::register_all(handle, &shortcuts) {
-        eprintln!("[shortcuts] failed to register global shortcuts: {e}");
+        tracing::warn!("[shortcuts] failed to register global shortcuts: {e}");
     }
 
     tauri::async_runtime::spawn(crate::discovery::mdns::subscribe_to_mdns_events(
@@ -136,7 +136,7 @@ pub(crate) async fn setup_node(handle: &tauri::AppHandle, user: User) -> Result<
 async fn spawn_clipboard_sync(handle: tauri::AppHandle, runtime: std::sync::Arc<FamilyRuntime>) {
     match ConfigController::state(handle.state::<AppState>().db()).await {
         Ok(config) => publish_config(&handle, &config),
-        Err(e) => eprintln!("[config] failed to load config at startup: {e}"),
+        Err(e) => tracing::warn!("[config] failed to load config at startup: {e}"),
     }
 
     let (write_tx, write_rx) = tokio::sync::mpsc::unbounded_channel();
@@ -156,7 +156,7 @@ fn spawn_stale_peer_cleanup(db: Surreal<Db>) {
             ticker.tick().await;
 
             if let Err(e) = PeerController::delete_stale(&db).await {
-                eprintln!("Failed to delete stale peers: {e}");
+                tracing::warn!("Failed to delete stale peers: {e}");
             }
         }
     });

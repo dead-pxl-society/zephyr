@@ -504,7 +504,7 @@ impl DeviceProtocol {
     /// removes us (state is wiped and Revoked is emitted instead).
     async fn adopt_remote_state(&self, state: FamilyState) -> Result<bool> {
         if !state.roster.contains(&self.self_id()) {
-            eprintln!("[family] adopted roster removes us; wiping family state");
+            tracing::info!("[family] adopted roster removes us; wiping family state");
             wipe_family(&self.db).await?;
             let _ = self.sender.send(DeviceMessage::Revoked).await;
             return Ok(false);
@@ -1250,7 +1250,7 @@ impl DeviceProtocol {
                     SyncVerdict::Behind {
                         requester_is_member,
                     } => {
-                        eprintln!(
+                        tracing::info!(
                             "[family] sync request from {remote_id} claims newer epoch {epoch} (ours {}); catching up",
                             state.epoch
                         );
@@ -1279,7 +1279,7 @@ impl DeviceProtocol {
             SyncResult::NotMember => "not-member",
             SyncResult::UnknownFamily => "unknown-family",
         };
-        eprintln!("[family] sync request from {remote_id} (their epoch {epoch}) -> {label}");
+        tracing::info!("[family] sync request from {remote_id} (their epoch {epoch}) -> {label}");
 
         let response = DeviceWire::SyncResponse(result);
         write_prefixed_bytes(&mut *send, &response.to_bytes()).await?;
@@ -1322,22 +1322,26 @@ impl DeviceProtocol {
 
     async fn accept_revoked(&self, remote_id: PublicKey, family_id: [u8; 32]) -> Result<()> {
         let Some(current) = self.current_state().await? else {
-            eprintln!("[family] revoke notice from {remote_id} ignored: no family");
+            tracing::info!("[family] revoke notice from {remote_id} ignored: no family");
             return Ok(());
         };
 
         // Only a hint: verify with a direct sync against the sender, and only
         // if the claim is about our family from a device we currently trust.
         if current.family_id == family_id && current.roster.contains(&remote_id) {
-            eprintln!("[family] revoke notice from {remote_id}; verifying via sync");
+            tracing::info!("[family] revoke notice from {remote_id}; verifying via sync");
             let proto = self.clone();
             tokio::spawn(async move {
                 if let Err(e) = proto.sync_with(remote_id).await {
-                    eprintln!("[family] revoke verification sync with {remote_id} failed: {e}");
+                    tracing::warn!(
+                        "[family] revoke verification sync with {remote_id} failed: {e}"
+                    );
                 }
             });
         } else {
-            eprintln!("[family] revoke notice from {remote_id} ignored: unknown family or sender");
+            tracing::info!(
+                "[family] revoke notice from {remote_id} ignored: unknown family or sender"
+            );
         }
 
         Ok(())

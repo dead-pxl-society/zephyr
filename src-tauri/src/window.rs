@@ -35,7 +35,7 @@ pub fn apply_window_vibrancy(window: &WebviewWindow) {
             if let Err(e) =
                 apply_liquid_glass(window, NSGlassEffectViewStyle::Clear, None, Some(26.0))
             {
-                eprintln!("[window] failed to apply liquid glass: {e}");
+                tracing::warn!("[window] failed to apply liquid glass: {e}");
             }
         } else if let Err(e) = apply_vibrancy(
             window,
@@ -43,7 +43,7 @@ pub fn apply_window_vibrancy(window: &WebviewWindow) {
             None,
             Some(16.0),
         ) {
-            eprintln!("[window] failed to apply vibrancy: {e}");
+            tracing::warn!("[window] failed to apply vibrancy: {e}");
         }
     }
 
@@ -62,7 +62,7 @@ pub fn apply_window_vibrancy(window: &WebviewWindow) {
         };
 
         if let Err(e) = result {
-            eprintln!("[window] failed to apply window effect: {e}");
+            tracing::warn!("[window] failed to apply window effect: {e}");
         }
     }
 

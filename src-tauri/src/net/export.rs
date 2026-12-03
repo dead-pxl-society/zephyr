@@ -299,7 +299,7 @@ pub(crate) async fn receive_inner(
     // before its directory can be removed, and on failure the directory is
     // kept so the transfer can resume later.
     if let Err(e) = store.shutdown().await {
-        eprintln!("[receive:{transfer_id}] store shutdown failed: {e}");
+        tracing::warn!("[receive:{transfer_id}] store shutdown failed: {e}");
     }
     result?;
 
@@ -415,7 +415,7 @@ async fn fetch_and_export(
                     break;
                 }
                 GetProgressItem::Error(cause) => {
-                    eprintln!("[receive:{transfer_id}] get failed: {cause}");
+                    tracing::warn!("[receive:{transfer_id}] get failed: {cause}");
                     return Err(Error::ReceiveItem {
                         cause: cause.to_string(),
                     });

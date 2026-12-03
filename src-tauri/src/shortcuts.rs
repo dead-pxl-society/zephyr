@@ -113,7 +113,7 @@ pub fn register_all(app: &tauri::AppHandle, shortcuts: &ShortcutConfig) -> Resul
 
     for (shortcut, register) in registrations {
         if let Err(err) = register(app, shortcut) {
-            eprintln!("Failed to register global shortcut `{shortcut}`: {err}");
+            tracing::warn!("Failed to register global shortcut `{shortcut}`: {err}");
         }
     }
 

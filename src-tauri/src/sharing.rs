@@ -39,7 +39,7 @@ pub(crate) fn handle_selected_files(
     let _ = app.emit("parcel", parcel);
 
     let Some(state) = app.try_state::<AppState>() else {
-        eprintln!("[import] app state not initialized, ignoring selection");
+        tracing::info!("[import] app state not initialized, ignoring selection");
         return;
     };
 
@@ -95,7 +95,7 @@ pub(crate) fn handle_selected_files(
                 let _ = app.emit("parcel", &final_parcel);
             }
             Err(error) => {
-                eprintln!("[import] parcel {} failed: {error}", parcel.id);
+                tracing::warn!("[import] parcel {} failed: {error}", parcel.id);
                 let event = ImportErrorEvent {
                     parcel_id: parcel.id,
                     error,
@@ -235,7 +235,9 @@ pub(crate) async fn handle_share_messages(
                 let peer_name = peer.name.clone();
 
                 if let Err(e) = download_inner(ticket, Some(peer), &app.state(), &app).await {
-                    eprintln!("[share] trusted receive from {peer_name:?} could not start: {e}");
+                    tracing::warn!(
+                        "[share] trusted receive from {peer_name:?} could not start: {e}"
+                    );
                     continue;
                 }
 

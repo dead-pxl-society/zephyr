@@ -142,7 +142,7 @@ pub fn watch(app: tauri::AppHandle, tx: watch::Sender<Option<ClipboardRead>>) {
     let clipboard = match ClipboardContext::new() {
         Ok(clipboard) => clipboard,
         Err(e) => {
-            eprintln!("[clipboard] failed to open clipboard, sync disabled: {e}");
+            tracing::warn!("[clipboard] failed to open clipboard, sync disabled: {e}");
             return;
         }
     };
@@ -150,7 +150,7 @@ pub fn watch(app: tauri::AppHandle, tx: watch::Sender<Option<ClipboardRead>>) {
     let mut watcher = match ClipboardWatcherContext::new() {
         Ok(watcher) => watcher,
         Err(e) => {
-            eprintln!("[clipboard] failed to start watcher, sync disabled: {e}");
+            tracing::warn!("[clipboard] failed to start watcher, sync disabled: {e}");
             return;
         }
     };
@@ -165,7 +165,7 @@ pub fn write_loop(mut rx: mpsc::UnboundedReceiver<ClipboardWrite>) {
     let clipboard = match ClipboardContext::new() {
         Ok(clipboard) => clipboard,
         Err(e) => {
-            eprintln!("[clipboard] failed to open clipboard for writing: {e}");
+            tracing::warn!("[clipboard] failed to open clipboard for writing: {e}");
             return;
         }
     };
@@ -177,7 +177,7 @@ pub fn write_loop(mut rx: mpsc::UnboundedReceiver<ClipboardWrite>) {
                 // macOS `set_files` clears the pasteboard before writing, so failing
                 // afterwards would leave the user with nothing.
                 if paths.iter().any(|p| !p.exists()) {
-                    eprintln!("[clipboard] refusing to write files that no longer exist");
+                    tracing::info!("[clipboard] refusing to write files that no longer exist");
                     continue;
                 }
                 let paths = paths
@@ -189,7 +189,7 @@ pub fn write_loop(mut rx: mpsc::UnboundedReceiver<ClipboardWrite>) {
         };
 
         if let Err(e) = result {
-            eprintln!("[clipboard] failed to write: {e}");
+            tracing::warn!("[clipboard] failed to write: {e}");
         }
     }
 }

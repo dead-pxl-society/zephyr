@@ -1,7 +1,7 @@
 use std::{
     collections::HashSet,
     sync::{Arc, Mutex},
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use iroh::{PublicKey, Watcher};
@@ -23,6 +23,10 @@ use super::identity::exchange_identity;
 /// Quiet period after the last local address change before mDNS is rebuilt,
 /// so an interface coming up with several addresses causes one recycle.
 const NETWORK_CHANGE_DEBOUNCE: Duration = Duration::from_secs(2);
+
+/// A home relay that flips between two equally close relays changes the
+/// address set each time; this keeps that from rejoining gossip in a loop.
+const FAMILY_REFRESH_COOLDOWN: Duration = Duration::from_secs(30);
 
 /// How long a fresh discoverer gets to re-report the peers it still sees
 /// before cached peers it never mentioned are treated as gone.
@@ -187,19 +191,19 @@ pub(crate) async fn recycle_mdns(app: &tauri::AppHandle) {
         .collect();
 
     if let Err(e) = node.disable_mdns() {
-        eprintln!("[mdns] failed to stop discovery for recycle: {e}");
+        tracing::warn!("[mdns] failed to stop discovery for recycle: {e}");
         return;
     }
 
     let seen = match start(app).await {
         Ok(seen) => seen,
         Err(e) => {
-            eprintln!("[mdns] failed to restart discovery after network change: {e}");
+            tracing::warn!("[mdns] failed to restart discovery after network change: {e}");
             return;
         }
     };
 
-    eprintln!("[mdns] discovery rebuilt after network change");
+    tracing::info!("[mdns] discovery rebuilt after network change");
 
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
@@ -217,8 +221,9 @@ pub(crate) async fn recycle_mdns(app: &tauri::AppHandle) {
     });
 }
 
-/// Follows the endpoint's own address set and recycles mDNS once it settles,
-/// which covers waking from sleep, VPN toggles and changing networks.
+/// Follows the endpoint's own address set and, once it settles, recycles
+/// mDNS and rejoins the family gossip topic. This covers waking from sleep,
+/// VPN toggles and changing networks.
 pub(crate) fn watch_network_changes(app: tauri::AppHandle) {
     tauri::async_runtime::spawn(async move {
         let node = match app.state::<AppState>().node() {
@@ -233,16 +238,32 @@ pub(crate) fn watch_network_changes(app: tauri::AppHandle) {
             return;
         }
 
-        while changes.next().await.is_some() {
+        let mut last_family_refresh: Option<Instant> = None;
+
+        while let Some(mut addr) = changes.next().await {
             loop {
                 match tokio::time::timeout(NETWORK_CHANGE_DEBOUNCE, changes.next()).await {
-                    Ok(Some(_)) => continue,
+                    Ok(Some(next)) => addr = next,
                     Ok(None) => return,
                     Err(_) => break,
                 }
             }
 
+            let relays: Vec<String> = addr.relay_urls().map(|url| url.to_string()).collect();
+            tracing::info!(
+                "[net] local addresses changed: relays {relays:?}, {} direct addresses",
+                addr.ip_addrs().count()
+            );
+
             recycle_mdns(&app).await;
+
+            if last_family_refresh.is_some_and(|at| at.elapsed() < FAMILY_REFRESH_COOLDOWN) {
+                continue;
+            }
+            if let Some(runtime) = app.state::<AppState>().family_runtime() {
+                last_family_refresh = Some(Instant::now());
+                runtime.refresh().await;
+            }
         }
     });
 }

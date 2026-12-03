@@ -57,7 +57,7 @@ fn apply(app: &tauri::AppHandle, enabled: bool) -> Result<()> {
 /// Brings the OS login entry in line with the stored preference.
 pub fn sync(app: &tauri::AppHandle, user: &User) {
     if let Err(e) = apply(app, user.autostart) {
-        eprintln!("[autostart] failed to sync login item: {e}");
+        tracing::warn!("[autostart] failed to sync login item: {e}");
     }
 }
 

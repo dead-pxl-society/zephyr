@@ -47,7 +47,7 @@ pub(crate) fn init(app_id: &str, app_name: &str) -> (Notifications, Receiver<Eve
         match std::fs::write(&path, ICON) {
             Ok(()) => builder.icon(path),
             Err(e) => {
-                eprintln!("[notifications] couldn't write icon: {e}");
+                tracing::warn!("[notifications] couldn't write icon: {e}");
                 builder
             }
         }
@@ -55,7 +55,7 @@ pub(crate) fn init(app_id: &str, app_name: &str) -> (Notifications, Receiver<Eve
 
     let notifier = builder
         .build()
-        .inspect_err(|e| eprintln!("[notifications] unavailable: {e}"))
+        .inspect_err(|e| tracing::warn!("[notifications] unavailable: {e}"))
         .ok();
     let native_progress = notifier
         .as_ref()
@@ -249,6 +249,6 @@ pub(crate) async fn set_transfer_progress(app: &AppHandle, transfer_id: u64, fra
     };
     let result = blocking(move || handle.set_progress(Progress::fraction(fraction))).await;
     if let Err(e) = result {
-        eprintln!("[notifications] couldn't update progress: {e}");
+        tracing::warn!("[notifications] couldn't update progress: {e}");
     }
 }

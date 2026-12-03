@@ -5,6 +5,7 @@ mod discovery;
 mod error;
 mod events;
 mod family;
+mod logging;
 mod menu;
 mod net;
 mod notifications;
@@ -88,6 +89,10 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(autostart::plugin())
         .setup(|app| {
+            if let Ok(log_dir) = app.path().app_log_dir() {
+                logging::init(&log_dir);
+            }
+
             let window = app
                 .get_webview_window("main")
                 .ok_or_else(|| error::Error::NoWindowWithLabel("main".to_string()))?;
@@ -120,7 +125,7 @@ pub fn run() {
                 tauri::async_runtime::block_on(async move { setup::initialize(&setup_handle).await });
 
             if let Err(e) = result {
-                eprintln!("[setup] fatal: {e}");
+                tracing::error!("[setup] fatal: {e}");
                 handle
                     .dialog()
                     .message(format!(

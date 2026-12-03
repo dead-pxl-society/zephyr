@@ -85,7 +85,7 @@ pub async fn record_local_change(state: &AppState, peer: &Peer) {
         let mut store = match ContactSyncController::state(state.db()).await {
             Ok(store) => store,
             Err(e) => {
-                eprintln!("[contacts] failed to load store: {e}");
+                tracing::warn!("[contacts] failed to load store: {e}");
                 return;
             }
         };
@@ -99,7 +99,7 @@ pub async fn record_local_change(state: &AppState, peer: &Peer) {
 
         let entry = store.record(peer, node.endpoint_id());
         if let Err(e) = ContactSyncController::set_state(state.db(), &store).await {
-            eprintln!("[contacts] failed to persist store: {e}");
+            tracing::warn!("[contacts] failed to persist store: {e}");
             return;
         }
         entry
@@ -179,7 +179,7 @@ pub async fn apply_remote(
                 }
             }
             Ok(false) => {}
-            Err(e) => eprintln!("[contacts] failed to apply {}: {e}", entry.endpoint_id),
+            Err(e) => tracing::warn!("[contacts] failed to apply {}: {e}", entry.endpoint_id),
         }
     }
 

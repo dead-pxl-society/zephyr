@@ -123,19 +123,19 @@ impl FamilyRuntime {
     /// why the sync must not gate the join. Then keep a maintenance loop running.
     pub async fn startup(self: Arc<Self>) {
         if let Err(e) = contacts::bootstrap(&self.db, self.endpoint.id()).await {
-            eprintln!("[contacts] bootstrap failed: {e}");
+            tracing::warn!("[contacts] bootstrap failed: {e}");
         }
 
         if let Ok(Some(_)) = FamilyController::get_one(&self.db).await {
             if let Err(e) = self.ensure_topic().await {
-                eprintln!("[family] failed to join topic: {e}");
+                tracing::warn!("[family] failed to join topic: {e}");
             }
 
             if self.sync_with_any_member().await {
                 self.leave_topic(false).await;
             } else {
                 if let Err(e) = self.ensure_topic().await {
-                    eprintln!("[family] failed to rotate topic after sync: {e}");
+                    tracing::warn!("[family] failed to rotate topic after sync: {e}");
                 }
 
                 self.sync_shared_with_members().await;
@@ -171,20 +171,20 @@ impl FamilyRuntime {
 
             match self.device.sync_with(member).await {
                 Ok(SyncOutcome::Removed) => {
-                    eprintln!("[family] sync with {member}: we were removed from the family");
+                    tracing::info!("[family] sync with {member}: we were removed from the family");
                     return true;
                 }
                 Ok(SyncOutcome::Adopted) => {
-                    eprintln!("[family] sync with {member}: adopted newer epoch");
+                    tracing::info!("[family] sync with {member}: adopted newer epoch");
                     return false;
                 }
                 Ok(SyncOutcome::UpToDate) => return false,
                 Ok(SyncOutcome::Unknown) => {
-                    eprintln!("[family] sync with {member}: inconclusive");
+                    tracing::info!("[family] sync with {member}: inconclusive");
                     continue;
                 }
                 Err(e) => {
-                    eprintln!("[family] sync with {member} failed: {e}");
+                    tracing::warn!("[family] sync with {member} failed: {e}");
                     continue;
                 }
             }
@@ -223,12 +223,12 @@ impl FamilyRuntime {
 
             for member in row.pending_epoch_pushes.clone() {
                 if let Err(e) = self.device.push_epoch(member, &state).await {
-                    eprintln!("[family] epoch push retry to {member} failed: {e}");
+                    tracing::warn!("[family] epoch push retry to {member} failed: {e}");
                 }
             }
 
             if let Err(e) = self.ensure_topic().await {
-                eprintln!("[family] topic maintenance failed: {e}");
+                tracing::warn!("[family] topic maintenance failed: {e}");
             }
 
             // Sleep/wake can leave the swarm silently dead: stream open, zero
@@ -236,10 +236,10 @@ impl FamilyRuntime {
             // has other members but we've heard nobody, force a resubscribe to
             // re-bootstrap from the roster tickets.
             if state.roster.doc.members.len() > 1 && self.presence.is_empty() {
-                eprintln!("[family] no members heard from, re-bootstrapping gossip topic");
+                tracing::info!("[family] no members heard from, re-bootstrapping gossip topic");
                 self.leave_topic(false).await;
                 if let Err(e) = self.ensure_topic().await {
-                    eprintln!("[family] re-bootstrap failed: {e}");
+                    tracing::warn!("[family] re-bootstrap failed: {e}");
                 }
             }
 
@@ -335,7 +335,7 @@ impl FamilyRuntime {
             .filter(|id| *id != self_id)
             .collect();
 
-        eprintln!(
+        tracing::info!(
             "[family] joining topic {} (epoch {}, {} bootstrap peers)",
             topic_id,
             state.epoch,
@@ -390,7 +390,7 @@ impl FamilyRuntime {
     /// gossip topic and refresh the address book.
     pub async fn on_state_changed(self: &Arc<Self>) {
         if let Err(e) = self.ensure_topic().await {
-            eprintln!("[family] failed to rotate topic: {e}");
+            tracing::warn!("[family] failed to rotate topic: {e}");
         }
     }
 
@@ -398,21 +398,33 @@ impl FamilyRuntime {
         self.leave_topic(false).await;
     }
 
-    /// Manual recovery: drop the gossip topic and join it again on fresh
-    /// connections, then catch up with members and settings. Presence is
+    /// Recovery after a network change: drop the gossip topic and join it
+    /// again on fresh connections, then catch up with members and settings. Presence is
     /// kept as the UI last saw it until members have had a chance to answer,
     /// so devices that are still there never blink offline.
     pub async fn refresh(self: &Arc<Self>) {
-        if !matches!(FamilyController::get_one(&self.db).await, Ok(Some(_))) {
+        let Ok(Some(row)) = FamilyController::get_one(&self.db).await else {
             return;
-        }
+        };
 
         let previously_online: Vec<PublicKey> =
             self.presence.iter().map(|entry| *entry.key()).collect();
 
+        // A pooled connection can outlive the path it was opened on (VPN up,
+        // network switch) and keep failing until it idles out.
+        if let Ok(state) = row.state() {
+            let self_id = self.endpoint.id();
+            for member in state.roster.member_ids() {
+                if member != self_id {
+                    let _ = self.device.pool.close(member).await;
+                    let _ = self.clip.pool.close(member).await;
+                }
+            }
+        }
+
         self.leave_topic(false).await;
         if let Err(e) = self.ensure_topic().await {
-            eprintln!("[family] failed to rejoin topic on refresh: {e}");
+            tracing::warn!("[family] failed to rejoin topic on refresh: {e}");
         }
 
         let runtime = self.clone();
@@ -422,7 +434,7 @@ impl FamilyRuntime {
                 return;
             }
             if let Err(e) = runtime.ensure_topic().await {
-                eprintln!("[family] failed to rotate topic after refresh sync: {e}");
+                tracing::warn!("[family] failed to rotate topic after refresh sync: {e}");
             }
             runtime.sync_shared_with_members().await;
         });
@@ -506,7 +518,7 @@ impl FamilyRuntime {
             Ok(Some(body)) => body,
             Ok(None) => return,
             Err(e) => {
-                eprintln!("[clipboard] failed to prepare payload: {e}");
+                tracing::warn!("[clipboard] failed to prepare payload: {e}");
                 return;
             }
         };
@@ -527,7 +539,7 @@ impl FamilyRuntime {
         let payload = match seal_clipboard(&body, stamp, &handle.epoch_secret) {
             Ok(payload) => payload,
             Err(e) => {
-                eprintln!("[clipboard] failed to seal payload: {e}");
+                tracing::warn!("[clipboard] failed to seal payload: {e}");
                 return;
             }
         };
@@ -550,7 +562,7 @@ impl FamilyRuntime {
         let payload = match seal_config(entries, &handle.epoch_secret) {
             Ok(payload) => payload,
             Err(e) => {
-                eprintln!("[config] failed to seal payload: {e}");
+                tracing::warn!("[config] failed to seal payload: {e}");
                 return;
             }
         };
@@ -563,7 +575,7 @@ impl FamilyRuntime {
         let entries = match open_config(sealed, epoch_secret) {
             Ok(entries) => entries,
             Err(e) => {
-                eprintln!("[config] failed to open payload: {e}");
+                tracing::warn!("[config] failed to open payload: {e}");
                 return;
             }
         };
@@ -577,7 +589,7 @@ impl FamilyRuntime {
         }
 
         if let Err(e) = ConfigController::set_state(&self.db, &config).await {
-            eprintln!("[config] failed to persist merged config: {e}");
+            tracing::warn!("[config] failed to persist merged config: {e}");
             return;
         }
 
@@ -597,7 +609,7 @@ impl FamilyRuntime {
         let payload = match seal_contacts(entries, &handle.epoch_secret) {
             Ok(payload) => payload,
             Err(e) => {
-                eprintln!("[contacts] failed to seal payload: {e}");
+                tracing::warn!("[contacts] failed to seal payload: {e}");
                 return;
             }
         };
@@ -614,14 +626,14 @@ impl FamilyRuntime {
         let entries = match open_contacts(sealed, epoch_secret) {
             Ok(entries) => entries,
             Err(e) => {
-                eprintln!("[contacts] failed to open payload: {e}");
+                tracing::warn!("[contacts] failed to open payload: {e}");
                 return;
             }
         };
 
         match contacts::apply_remote(&self.db, self.endpoint.id(), &entries).await {
             Ok(applied) => contacts::on_applied(&self.app, applied).await,
-            Err(e) => eprintln!("[contacts] failed to apply payload: {e}"),
+            Err(e) => tracing::warn!("[contacts] failed to apply payload: {e}"),
         }
     }
 
@@ -661,7 +673,7 @@ impl FamilyRuntime {
         match read {
             ClipboardRead::Text(text) => {
                 if text.len() as u64 > max_bytes {
-                    eprintln!(
+                    tracing::warn!(
                         "[clipboard] skipping {} byte copy, limit is {max_bytes}",
                         text.len()
                     );
@@ -689,7 +701,7 @@ impl FamilyRuntime {
                 // tens of gigabytes.
                 let sources = paths_to_data_sources(&paths)?;
                 if sources.is_empty() {
-                    eprintln!("[clipboard] nothing to send: no regular files in selection");
+                    tracing::info!("[clipboard] nothing to send: no regular files in selection");
                     return Ok(None);
                 }
 
@@ -697,7 +709,7 @@ impl FamilyRuntime {
                 for (_, path) in &sources {
                     total_size += tokio::fs::metadata(path).await?.len();
                     if total_size > max_bytes {
-                        eprintln!(
+                        tracing::warn!(
                             "[clipboard] skipping copy over {max_bytes} bytes, not importing"
                         );
                         return Ok(None);
@@ -757,7 +769,7 @@ impl FamilyRuntime {
         let body = match open_clipboard(sealed, secret) {
             Ok(body) => body,
             Err(e) => {
-                eprintln!("[clipboard] failed to open payload: {e}");
+                tracing::warn!("[clipboard] failed to open payload: {e}");
                 return;
             }
         };
@@ -782,7 +794,7 @@ impl FamilyRuntime {
             Ok(Some(write)) => write,
             Ok(None) => return,
             Err(e) => {
-                eprintln!("[clipboard] failed to fetch payload from {from}: {e}");
+                tracing::warn!("[clipboard] failed to fetch payload from {from}: {e}");
                 return;
             }
         };
@@ -790,7 +802,7 @@ impl FamilyRuntime {
         // Only claim the slot if nothing newer landed during the fetch, or we would
         // overwrite the user's fresher copy with content that is already stale.
         if !app_state.try_replace_last_clipboard(last, Some((content_id, stamp))) {
-            eprintln!("[clipboard] superseded during fetch, discarding");
+            tracing::warn!("[clipboard] superseded during fetch, discarding");
             return;
         }
 
@@ -813,7 +825,9 @@ impl FamilyRuntime {
 
             ClipboardBody::BlobText { hash, size } => {
                 if *size > max_bytes {
-                    eprintln!("[clipboard] declining {size} byte text, local limit is {max_bytes}");
+                    tracing::warn!(
+                        "[clipboard] declining {size} byte text, local limit is {max_bytes}"
+                    );
                     return Ok(None);
                 }
 
@@ -837,7 +851,7 @@ impl FamilyRuntime {
                     return Ok(None);
                 }
                 if *total_size > max_bytes {
-                    eprintln!(
+                    tracing::warn!(
                         "[clipboard] declining {total_size} byte copy, local limit is {max_bytes}"
                     );
                     return Ok(None);
@@ -911,7 +925,7 @@ impl FamilyRuntime {
         self.presence.insert(endpoint_id, now);
 
         if !was_online {
-            eprintln!("[family] emitting device_presence online for {endpoint_id}");
+            tracing::info!("[family] emitting device_presence online for {endpoint_id}");
             let event = DevicePresenceEvent {
                 event_type: DevicePresenceType::Online,
                 endpoint_id,
@@ -980,7 +994,7 @@ impl FamilyRuntime {
         // handle would make ensure_topic think we're still joined. Drop it so
         // the maintenance loop rejoins on its next tick (≤60s).
         if !cancel.is_cancelled() {
-            eprintln!("[family] gossip stream closed for topic {topic_id}, will rejoin");
+            tracing::info!("[family] gossip stream closed for topic {topic_id}, will rejoin");
             let mut guard = self.topic.lock().await;
             if guard.as_ref().is_some_and(|h| h.topic_id == topic_id) {
                 *guard = None;
@@ -997,7 +1011,7 @@ impl FamilyRuntime {
     ) {
         match event {
             Event::NeighborUp(id) => {
-                eprintln!(
+                tracing::info!(
                     "[family] neighbor up: {} (in roster: {})",
                     id,
                     state.roster.contains(&id)
@@ -1019,18 +1033,18 @@ impl FamilyRuntime {
             }
             Event::Received(message) => {
                 let Ok(msg) = FamilyGossip::from_bytes(&message.content) else {
-                    eprintln!("[family] received undecodable gossip message");
+                    tracing::warn!("[family] received undecodable gossip message");
                     return;
                 };
                 let Ok((from, payload)) = msg.verify(topic_id) else {
-                    eprintln!("[family] gossip message failed signature/topic verification");
+                    tracing::warn!("[family] gossip message failed signature/topic verification");
                     return;
                 };
                 if !state.roster.contains(&from) {
-                    eprintln!("[family] gossip from non-roster member {from}");
+                    tracing::warn!("[family] gossip from non-roster member {from}");
                     return;
                 }
-                eprintln!("[family] gossip from {from}: {payload:?}");
+                tracing::debug!("[family] gossip from {from}: {payload:?}");
 
                 match payload {
                     GossipPayload::Hello {
@@ -1164,9 +1178,10 @@ impl FamilyRuntime {
             .filter(|id| *id != self_id)
             .collect();
 
-        eprintln!(
+        tracing::info!(
             "[family] kicking {target}: epoch {} -> {}",
-            state.epoch, new_state.epoch
+            state.epoch,
+            new_state.epoch
         );
 
         let mut pending_kicks = row.pending_kicks.clone();
@@ -1194,14 +1209,14 @@ impl FamilyRuntime {
         let memory_lookup = self.memory_lookup.clone();
         tokio::spawn(async move {
             match device.revoke(target, family_id).await {
-                Ok(()) => eprintln!("[family] revoke notice delivered to {target}"),
-                Err(e) => eprintln!("[family] revoke notice to {target} failed: {e}"),
+                Ok(()) => tracing::info!("[family] revoke notice delivered to {target}"),
+                Err(e) => tracing::warn!("[family] revoke notice to {target} failed: {e}"),
             }
             memory_lookup.remove_endpoint_info(target);
         });
 
         if let Err(e) = self.ensure_topic().await {
-            eprintln!("[family] failed to rotate topic after kick: {e}");
+            tracing::warn!("[family] failed to rotate topic after kick: {e}");
         }
 
         for member in others {
@@ -1315,7 +1330,7 @@ impl FamilyRuntime {
             ..Default::default()
         };
         if let Err(e) = PeerController::update(&self.db, &peer.id.to_string(), &patch).await {
-            eprintln!("[family] failed to rename device {endpoint_id}: {e}");
+            tracing::warn!("[family] failed to rename device {endpoint_id}: {e}");
             return;
         }
 
@@ -1333,12 +1348,12 @@ impl FamilyRuntime {
 
 async fn sync_shared_with(device: &DeviceProtocol, member: PublicKey) {
     if let Err(e) = device.sync_config_with(member).await {
-        eprintln!("[config] sync with {member} failed: {e}");
+        tracing::warn!("[config] sync with {member} failed: {e}");
         // Unreachable: skip a second timeout.
         return;
     }
 
     if let Err(e) = device.sync_contacts_with(member).await {
-        eprintln!("[contacts] sync with {member} failed: {e}");
+        tracing::warn!("[contacts] sync with {member} failed: {e}");
     }
 }

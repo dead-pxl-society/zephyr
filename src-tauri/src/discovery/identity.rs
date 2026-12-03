@@ -55,7 +55,7 @@ pub(crate) fn schedule_name_push(app: &tauri::AppHandle) {
             let identity = node.identity.clone();
             tauri::async_runtime::spawn(async move {
                 if let Err(e) = identity.exchange(peer.endpoint_id).await {
-                    eprintln!("[identity] name push to {} failed: {e}", peer.endpoint_id);
+                    tracing::warn!("[identity] name push to {} failed: {e}", peer.endpoint_id);
                 }
             });
         }
@@ -76,7 +76,7 @@ pub(crate) async fn handle_identity_protocol(
                     Ok(Some(ephemeral)) => ephemeral,
                     Ok(None) => continue,
                     Err(e) => {
-                        eprintln!("[identity] failed to enrich peer {endpoint_id}: {e}");
+                        tracing::warn!("[identity] failed to enrich peer {endpoint_id}: {e}");
                         continue;
                     }
                 };

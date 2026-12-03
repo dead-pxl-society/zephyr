@@ -45,7 +45,7 @@ pub fn handle_menu_event(app: &tauri::AppHandle, event: MenuEvent) {
             let emit_handle = app.clone();
             tauri::async_runtime::spawn(async move {
                 if let Err(e) = TransferController::delete_all(&db).await {
-                    eprintln!("Failed to clear transfers: {e}");
+                    tracing::warn!("Failed to clear transfers: {e}");
                 } else {
                     let _ = emit_handle.emit("sys_menu:deleted_transfers", "");
                 }
@@ -57,7 +57,7 @@ pub fn handle_menu_event(app: &tauri::AppHandle, event: MenuEvent) {
             let db = state.db().clone();
             tauri::async_runtime::spawn(async move {
                 if let Err(e) = PeerController::delete_strangers(&db).await {
-                    eprintln!("Failed to delete stranger peers: {e}");
+                    tracing::warn!("Failed to delete stranger peers: {e}");
                 }
             });
         }
