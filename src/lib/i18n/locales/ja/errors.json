@@ -36,6 +36,7 @@
 	"error_completing_onboarding": "セットアップの進行状況を保存できませんでした。もう一度お試しください。",
 
 	"generic": "問題が発生しました。もう一度お試しください。",
+	"parcel_not_found": "この転送はもう利用できません。送信するにはファイルをもう一度共有してください。",
 	"refresh_failed": "デバイスを更新できませんでした",
 	"node_unavailable": "Zephyr のネットワークがまだ準備できていません。少し待ってからもう一度お試しください。",
 	"unknown_peer": "このピアは Zephyr に登録されていません。",

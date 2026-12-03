@@ -2,7 +2,7 @@ import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { AnimatePresence, motion, type Variants } from "motion/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { Parcel } from "@/lib/store/parcels";
+import { type Parcel, useImportProgress } from "@/lib/store/parcels";
 import { humanReadableSize } from "@/lib/utils";
 import type { PeerInfo } from "@/type";
 import { DicebearAvatar } from "../dicebear-avatar";
@@ -22,6 +22,10 @@ interface ShareSectionProps {
 	onDone?: () => void;
 	onPush?: (peer: PeerInfo) => void;
 	onCancel?: (endpointId: string) => void;
+	updating?: boolean;
+	updatingFiles?: number;
+	removing?: boolean;
+	onRemoveFiles?: (paths: string[]) => void;
 }
 
 const contentVariants = {
@@ -35,6 +39,25 @@ const contentVariants = {
 	exit: { transform: "translateY(-4px)", filter: "blur(4px)", opacity: 0 },
 };
 
+const MORPH_TRANSITION = { duration: 0.2 };
+
+const textMorphVariants: Variants = {
+	initial: { opacity: 0, transform: "scale(0.9)", filter: "blur(2px)" },
+	animate: { opacity: 1, transform: "scale(1)", filter: "blur(0px)" },
+	exit: { opacity: 0, transform: "scale(0.9)", filter: "blur(2px)" },
+};
+
+const CONTENT_ENABLED = {
+	opacity: 1,
+	transform: "scale(1)",
+	filter: "grayscale(0)",
+};
+const CONTENT_DISABLED = {
+	opacity: 0.5,
+	transform: "scale(0.97)",
+	filter: "grayscale(1)",
+};
+
 export const ShareSection = ({
 	avatarVariants,
 	parcel,
@@ -44,8 +67,14 @@ export const ShareSection = ({
 	onDone,
 	onPush,
 	onCancel,
+	updating = false,
+	updatingFiles = 1,
+	removing,
+	onRemoveFiles,
 }: ShareSectionProps) => {
 	const [copied, setCopied] = useState(false);
+	const importProgress = useImportProgress(parcel?.id);
+	const importPercent = Math.round(importProgress * 100);
 
 	const { t } = useTranslation(["common", "share"]);
 
@@ -97,7 +126,24 @@ export const ShareSection = ({
 									animate="visible"
 									exit="exit"
 								>
-									{t("share_title", { ns: "share" })}
+									<AnimatePresence mode="popLayout" initial={false}>
+										<motion.span
+											key={updating ? "importing" : "ready"}
+											variants={textMorphVariants}
+											initial="initial"
+											animate="animate"
+											exit="exit"
+											transition={MORPH_TRANSITION}
+											className="inline-block origin-left"
+										>
+											{t(
+												updating ? "importing_new_files_title" : "share_title",
+												{
+													ns: "share",
+												},
+											)}
+										</motion.span>
+									</AnimatePresence>
 								</motion.p>
 								<motion.p
 									layoutId="share-header-subtitle"
@@ -108,17 +154,40 @@ export const ShareSection = ({
 									animate="visible"
 									exit="exit"
 								>
-									{t("peers:status_sharing")}{" "}
-									<button
-										type="button"
-										onClick={onFileCountClick}
-										className="cursor-pointer align-baseline hover:underline"
-									>
-										{t("parcels:file_count", {
-											count: parcel?.totalFiles || 1,
-										})}
-									</button>
-									{parcel?.size && ` · ${humanReadableSize(parcel.size || 0)}`}
+									<AnimatePresence mode="popLayout" initial={false}>
+										<motion.span
+											key={updating ? "importing" : "sharing"}
+											variants={textMorphVariants}
+											initial="initial"
+											animate="animate"
+											exit="exit"
+											transition={MORPH_TRANSITION}
+											className="inline-block origin-left"
+										>
+											{updating ? (
+												<span className="tabular-nums">
+													{t("share:status_importing")}{" "}
+													{t("parcels:file_count", { count: updatingFiles })}
+													{` · ${importPercent}%`}
+												</span>
+											) : (
+												<>
+													{t("peers:status_sharing")}{" "}
+													<button
+														type="button"
+														onClick={onFileCountClick}
+														className="cursor-pointer align-baseline hover:underline"
+													>
+														{t("parcels:file_count", {
+															count: parcel?.totalFiles || 1,
+														})}
+													</button>
+													{parcel?.size &&
+														` · ${humanReadableSize(parcel.size || 0)}`}
+												</>
+											)}
+										</motion.span>
+									</AnimatePresence>
 								</motion.p>
 							</div>
 						</div>
@@ -132,6 +201,7 @@ export const ShareSection = ({
 							<MorphButton
 								contentKey={copied ? "cp-success" : "cp-reg"}
 								onClick={copyTicket}
+								disabled={updating}
 								variant="ghost"
 								glare
 								className="touch-hitbox edge-highlight h-10 w-10 rounded-full bg-background-popup/40 shadow-lg backdrop-blur-lg hover:bg-background-popup/40 active:scale-[0.96]"
@@ -152,14 +222,23 @@ export const ShareSection = ({
 						exit="exit"
 						className="h-[0.5px] bg-border-inv/10"
 					/>
-					<ShareContent
-						parcel={parcel}
-						contentStatus={contentStatus}
-						onContentStatusChange={onContentStatusChange}
-						onPush={onPush}
-						onCancel={onCancel}
-						className="h-96"
-					/>
+					<motion.div
+						initial={false}
+						animate={updating ? CONTENT_DISABLED : CONTENT_ENABLED}
+						transition={{ type: "spring", duration: 0.35, bounce: 0 }}
+						inert={updating}
+					>
+						<ShareContent
+							parcel={parcel}
+							contentStatus={contentStatus}
+							onContentStatusChange={onContentStatusChange}
+							onPush={onPush}
+							onCancel={onCancel}
+							removing={removing}
+							onRemoveFiles={onRemoveFiles}
+							className="h-96"
+						/>
+					</motion.div>
 				</div>
 				<motion.div
 					className="h-12"

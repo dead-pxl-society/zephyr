@@ -36,6 +36,7 @@
 	"error_completing_onboarding": "Dein Einrichtungsfortschritt konnte nicht gespeichert werden. Bitte versuche es erneut.",
 
 	"generic": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
+	"parcel_not_found": "Diese Übertragung ist nicht mehr verfügbar. Teile die Dateien erneut, um sie zu senden.",
 	"refresh_failed": "Geräte konnten nicht aktualisiert werden",
 	"node_unavailable": "Das Zephyr-Netzwerk ist noch nicht bereit. Bitte versuche es gleich noch einmal.",
 	"unknown_peer": "Dieser Peer ist Zephyr nicht bekannt.",

@@ -30,8 +30,21 @@
 	"drop_files_title": "どうぞ",
 	"drop_files_description": "ファイルをドロップすると共有が始まります",
 
+	"dropped_files_title": "この転送に追加しますか？",
+	"dropped_files_description": "新しいファイルは、これから送る相手にだけ届きます。",
+	"add_to_transfer": "追加",
+	"start_new_transfer": "新しい転送",
+	"action_remove": "削除",
+	"remove_all_blocked": "すべてのファイルを削除するには、送信が終わるまでお待ちください。",
+	"remove_all_title": "すべてのファイルを削除しますか？",
+	"remove_all_description": "この転送は終了し、共有ウィンドウが閉じます。",
+	"remove_all_confirm": "すべて削除",
+	"updated_parcel": "パーセルを更新しました",
+
 	"importing_title": "ファイルを準備しています",
 	"importing_description_other": "{{count}} 個のファイルを準備中",
+	"importing_new_files_title": "新しいファイルを取り込み中",
+	"status_importing": "取り込み中",
 
 	"file_preview_alt": "現在のファイルのプレビュー",
 

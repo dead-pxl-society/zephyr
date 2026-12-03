@@ -39,11 +39,24 @@
 	"drop_files_title": "Отпускайте",
 	"drop_files_description": "Отпустите файлы, чтобы начать отправку",
 
+	"dropped_files_title": "Добавить к этой передаче?",
+	"dropped_files_description": "Новые файлы получат только те, кому вы отправите их с этого момента.",
+	"add_to_transfer": "Добавить",
+	"start_new_transfer": "Новая передача",
+	"action_remove": "Удалить",
+	"remove_all_blocked": "Дождитесь окончания отправки, чтобы удалить все файлы.",
+	"remove_all_title": "Удалить все файлы?",
+	"remove_all_description": "Эта передача завершится, и окно отправки закроется.",
+	"remove_all_confirm": "Удалить все",
+	"updated_parcel": "Посылка обновлена",
+
 	"importing_title": "Готовим ваши файлы",
 	"importing_description_one": "Подготавливается {{count}} файл",
 	"importing_description_few": "Подготавливается {{count}} файла",
 	"importing_description_many": "Подготавливается {{count}} файлов",
 	"importing_description_other": "Подготавливается {{count}} файла",
+	"importing_new_files_title": "Импорт новых файлов",
+	"status_importing": "Импорт:",
 
 	"file_preview_alt": "Предпросмотр текущего файла",
 

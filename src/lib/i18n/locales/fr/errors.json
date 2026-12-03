@@ -36,6 +36,7 @@
 	"error_completing_onboarding": "Nous n'avons pas pu enregistrer votre progression. Veuillez réessayer.",
 
 	"generic": "Une erreur s'est produite. Veuillez réessayer.",
+	"parcel_not_found": "Ce transfert n'est plus disponible. Partagez à nouveau les fichiers pour les envoyer.",
 	"refresh_failed": "Impossible d'actualiser les appareils",
 	"node_unavailable": "Le réseau Zephyr n'est pas encore prêt. Réessayez dans un instant.",
 	"unknown_peer": "Ce pair est inconnu de Zephyr.",

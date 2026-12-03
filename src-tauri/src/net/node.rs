@@ -20,6 +20,7 @@ use iroh_blobs::{
     api::{
         TempTag,
         blobs::{AddPathOptions, AddProgressItem, ImportMode},
+        proto::BlobStatus,
     },
     format::collection::Collection,
     provider::events::{ConnectMode, EventMask, EventSender, ProviderMessage, RequestMode},
@@ -330,18 +331,19 @@ impl Node {
         Ok(())
     }
 
-    pub async fn import(
+    /// Keep the returned tags until a stored collection references the hashes.
+    async fn import_entries(
         &self,
         paths: Vec<PathBuf>,
         parcel_id: usize,
         progress_tx: mpsc::UnboundedSender<ImportProgress>,
-    ) -> Result<Imported> {
+    ) -> Result<Vec<(String, TempTag, u64)>> {
         let parallelism = num_cpus::get();
         let store = self.blobs.store();
 
         let data_sources = paths_to_data_sources(&paths)?;
 
-        let mut names_and_tags = n0_future::stream::iter(data_sources)
+        n0_future::stream::iter(data_sources)
             .map(|(name, path)| {
                 let store = store.clone();
                 let tx = progress_tx.clone();
@@ -434,7 +436,17 @@ impl Node {
             .collect::<Vec<_>>()
             .await
             .into_iter()
-            .collect::<Result<Vec<_>>>()?;
+            .collect::<Result<Vec<_>>>()
+    }
+
+    pub async fn import(
+        &self,
+        paths: Vec<PathBuf>,
+        parcel_id: usize,
+        progress_tx: mpsc::UnboundedSender<ImportProgress>,
+    ) -> Result<Imported> {
+        let store = self.blobs.store();
+        let mut names_and_tags = self.import_entries(paths, parcel_id, progress_tx).await?;
 
         names_and_tags.sort_by(|(a, _, _), (b, _, _)| a.cmp(b));
         let size = names_and_tags.iter().map(|(_, _, size)| *size).sum::<u64>();
@@ -474,6 +486,92 @@ impl Node {
         };
 
         Ok((share_info, hash, imported.tag))
+    }
+
+    /// Collections are immutable, so the result has a new hash and ticket.
+    pub async fn add_parcel_files(
+        &self,
+        root: Hash,
+        paths: Vec<PathBuf>,
+        parcel_id: usize,
+        progress_tx: mpsc::UnboundedSender<ImportProgress>,
+    ) -> Result<(ShareInfo, Hash, TempTag)> {
+        let current = Collection::load(root, self.blobs.store()).await?;
+        let added = self.import_entries(paths, parcel_id, progress_tx).await?;
+
+        let entries = current
+            .into_iter()
+            .filter(|(name, _)| !added.iter().any(|(n, _, _)| n == name))
+            .chain(
+                added
+                    .iter()
+                    .map(|(name, tag, _)| (name.clone(), tag.hash())),
+            )
+            .collect();
+
+        let stored = self.store_parcel(entries).await;
+        drop(added);
+        stored
+    }
+
+    /// A name also removes every entry under it, so it works for folders.
+    pub async fn remove_parcel_files(
+        &self,
+        root: Hash,
+        names: Vec<String>,
+    ) -> Result<(ShareInfo, Hash, TempTag)> {
+        let current = Collection::load(root, self.blobs.store()).await?;
+
+        let is_removed = |name: &str| {
+            names.iter().any(|r| {
+                name == r
+                    || name
+                        .strip_prefix(r.as_str())
+                        .is_some_and(|rest| rest.starts_with('/'))
+            })
+        };
+
+        let entries = current
+            .into_iter()
+            .filter(|(name, _)| !is_removed(name))
+            .collect();
+
+        self.store_parcel(entries).await
+    }
+
+    async fn store_parcel(
+        &self,
+        mut entries: Vec<(String, Hash)>,
+    ) -> Result<(ShareInfo, Hash, TempTag)> {
+        if entries.is_empty() {
+            return Err(Error::EmptyParcel);
+        }
+        entries.sort_by(|(a, _), (b, _)| a.cmp(b));
+
+        let store = self.blobs.store();
+        let mut size = 0;
+        for (_, hash) in &entries {
+            if let BlobStatus::Complete { size: blob_size } = store.status(*hash).await? {
+                size += blob_size;
+            }
+        }
+        let total_files = entries.len();
+
+        let tag = entries
+            .into_iter()
+            .collect::<Collection>()
+            .store(store)
+            .await?;
+
+        let hash = tag.hash();
+        let ticket = BlobTicket::new(self.router.endpoint().addr(), hash, BlobFormat::HashSeq);
+        let share_info = ShareInfo {
+            ticket,
+            total_files,
+            size,
+        };
+
+        Ok((share_info, hash, tag))
     }
 
     pub async fn receive(

@@ -36,10 +36,23 @@
 	"drop_files_title": "¡Suéltalos!",
 	"drop_files_description": "Suelta tus archivos para comenzar a compartir",
 
+	"dropped_files_title": "¿Añadir a esta transferencia?",
+	"dropped_files_description": "Solo las personas a las que envíes a partir de ahora recibirán los archivos nuevos.",
+	"add_to_transfer": "Añadir",
+	"start_new_transfer": "Nueva transferencia",
+	"action_remove": "Quitar",
+	"remove_all_blocked": "Espera a que termine el envío para quitar todos los archivos.",
+	"remove_all_title": "¿Quitar todos los archivos?",
+	"remove_all_description": "Esta transferencia terminará y se cerrará la ventana de compartir.",
+	"remove_all_confirm": "Quitar todo",
+	"updated_parcel": "Paquete actualizado",
+
 	"importing_title": "Estamos preparando tus archivos",
 	"importing_description_one": "Preparando {{count}} archivo",
 	"importing_description_many": "Preparando {{count}} archivos",
 	"importing_description_other": "Preparando {{count}} archivos",
+	"importing_new_files_title": "Importando archivos nuevos",
+	"status_importing": "Importando",
 
 	"file_preview_alt": "Vista previa del archivo actual",
 

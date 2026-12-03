@@ -36,6 +36,7 @@
 	"error_completing_onboarding": "Non siamo riusciti a salvare i tuoi progressi. Riprova.",
 
 	"generic": "Qualcosa è andato storto. Riprova.",
+	"parcel_not_found": "Questo trasferimento non è più disponibile. Condividi di nuovo i file per inviarli.",
 	"refresh_failed": "Impossibile aggiornare i dispositivi",
 	"node_unavailable": "La rete di Zephyr non è ancora pronta. Riprova tra un momento.",
 	"unknown_peer": "Questo peer non è noto a Zephyr.",

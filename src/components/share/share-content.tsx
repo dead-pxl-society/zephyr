@@ -21,6 +21,8 @@ interface ShareContentProps {
 	animateOnMount?: boolean;
 	onPush?: (peer: PeerInfo) => void;
 	onCancel?: (endpointId: string) => void;
+	removing?: boolean;
+	onRemoveFiles?: (paths: string[]) => void;
 	onContentStatusChange: (status: ContentStatus) => void;
 }
 
@@ -61,6 +63,8 @@ export const ShareContent = ({
 	animateOnMount = true,
 	onPush,
 	onCancel,
+	removing,
+	onRemoveFiles,
 	onContentStatusChange,
 }: ShareContentProps) => {
 	const hasMountedRef = useRef(false);
@@ -114,7 +118,14 @@ export const ShareContent = ({
 			);
 
 		if (contentStatus === "parcel")
-			return <ParcelManager parcel={parcel} onBack={handleBack} />;
+			return (
+				<ParcelManager
+					parcel={parcel}
+					removing={removing}
+					onBack={handleBack}
+					onRemoveFiles={onRemoveFiles}
+				/>
+			);
 
 		return (
 			<PeerPicker

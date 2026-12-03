@@ -6,6 +6,7 @@ import {
 	ArrowLeftStartOnRectangleIcon as ArrowLeftStartOnRectangleIconMicro,
 	ArrowPathIcon as ArrowPathIconMicro,
 	ArrowsUpDownIcon as ArrowsUpDownIconMicro,
+	ArrowTopRightOnSquareIcon as ArrowTopRightOnSquareIconMicro,
 	ArrowUpLeftIcon as ArrowUpLeftIconMicro,
 	BellIcon as BellIconMicro,
 	CheckCircleIcon as CheckCircleIconMicro,
@@ -52,6 +53,7 @@ import {
 	ArrowLeftStartOnRectangleIcon as ArrowLeftStartOnRectangleIconMini,
 	ArrowPathIcon as ArrowPathIconMini,
 	ArrowsUpDownIcon as ArrowsUpDownIconMini,
+	ArrowTopRightOnSquareIcon as ArrowTopRightOnSquareIconMini,
 	ArrowUpLeftIcon as ArrowUpLeftIconMini,
 	BellIcon as BellIconMini,
 	CheckCircleIcon as CheckCircleIconMini,
@@ -97,6 +99,7 @@ import {
 	ArrowLeftStartOnRectangleIcon as ArrowLeftStartOnRectangleIconOutline,
 	ArrowPathIcon as ArrowPathIconOutline,
 	ArrowsUpDownIcon as ArrowsUpDownIconOutline,
+	ArrowTopRightOnSquareIcon as ArrowTopRightOnSquareIconOutline,
 	ArrowUpLeftIcon as ArrowUpLeftIconOutline,
 	BellIcon as BellIconOutline,
 	CheckCircleIcon as CheckCircleIconOutline,
@@ -142,6 +145,7 @@ import {
 	ArrowLeftStartOnRectangleIcon as ArrowLeftStartOnRectangleIconSolid,
 	ArrowPathIcon as ArrowPathIconSolid,
 	ArrowsUpDownIcon as ArrowsUpDownIconSolid,
+	ArrowTopRightOnSquareIcon as ArrowTopRightOnSquareIconSolid,
 	ArrowUpLeftIcon as ArrowUpLeftIconSolid,
 	BellIcon as BellIconSolid,
 	CheckCircleIcon as CheckCircleIconSolid,
@@ -207,6 +211,7 @@ export type HeroIconName =
 	| "arrows-up-down"
 	| "folder-arrow-down"
 	| "folder"
+	| "arrow-top-right-on-square"
 	| "information-circle"
 	| "magnifying-glass"
 	| "signal"
@@ -369,6 +374,14 @@ export const HeroIcon = ({
 				if (iconStyle === "mini") return <FolderIconMini {...props} />;
 				if (iconStyle === "micro") return <FolderIconMicro {...props} />;
 				return <FolderIconOutline {...props} />;
+			case "arrow-top-right-on-square":
+				if (iconStyle === "solid")
+					return <ArrowTopRightOnSquareIconSolid {...props} />;
+				if (iconStyle === "mini")
+					return <ArrowTopRightOnSquareIconMini {...props} />;
+				if (iconStyle === "micro")
+					return <ArrowTopRightOnSquareIconMicro {...props} />;
+				return <ArrowTopRightOnSquareIconOutline {...props} />;
 			case "magnifying-glass":
 				if (iconStyle === "solid")
 					return <MagnifyingGlassIconSolid {...props} />;

@@ -36,10 +36,23 @@
 	"drop_files_title": "Pode soltar",
 	"drop_files_description": "Solte seus arquivos para começar a compartilhar",
 
+	"dropped_files_title": "Adicionar a esta transferência?",
+	"dropped_files_description": "Só as pessoas para quem você enviar a partir de agora vão receber os novos arquivos.",
+	"add_to_transfer": "Adicionar",
+	"start_new_transfer": "Nova transferência",
+	"action_remove": "Remover",
+	"remove_all_blocked": "Espere o envio terminar para remover todos os arquivos.",
+	"remove_all_title": "Remover todos os arquivos?",
+	"remove_all_description": "Esta transferência vai terminar e a janela de compartilhamento será fechada.",
+	"remove_all_confirm": "Remover tudo",
+	"updated_parcel": "Pacote atualizado",
+
 	"importing_title": "Preparando seus arquivos",
 	"importing_description_one": "Preparando {{count}} arquivo",
 	"importing_description_many": "Preparando {{count}} arquivos",
 	"importing_description_other": "Preparando {{count}} arquivos",
+	"importing_new_files_title": "Importando novos arquivos",
+	"status_importing": "Importando",
 
 	"file_preview_alt": "Prévia do arquivo atual",
 

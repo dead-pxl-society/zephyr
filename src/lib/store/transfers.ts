@@ -393,6 +393,44 @@ export const useOutboundTransfersForPeer = (endpointId: string) => {
 export const isActiveOutbound = (status: PeerStatus) =>
 	ACTIVE_OUTBOUND.has(status);
 
+export const isParcelSent = (parcelId: number): boolean => {
+	const { outbound, outboundIds } = useTransferStore.getState();
+	const sends = outboundIds
+		.map((key) => outbound[key])
+		.filter((transfer) => transfer?.parcelId === parcelId);
+
+	return (
+		sends.some((transfer) => transfer.status === "done") &&
+		!sends.some((transfer) => ACTIVE_OUTBOUND.has(transfer.status))
+	);
+};
+
+/** True when a send finished or can still deliver the current ticket. */
+export const hasReachedAnyone = (parcelId: number): boolean => {
+	const { outbound, outboundIds } = useTransferStore.getState();
+
+	return outboundIds.some((key) => {
+		const transfer = outbound[key];
+		return (
+			transfer?.parcelId === parcelId &&
+			(transfer.status === "done" || ACTIVE_OUTBOUND.has(transfer.status))
+		);
+	});
+};
+
+export const useHasActiveOutbound = (parcelId: number | undefined) =>
+	useTransferStore((s) =>
+		parcelId === undefined
+			? false
+			: s.outboundIds.some((key) => {
+					const transfer = s.outbound[key];
+					return (
+						transfer?.parcelId === parcelId &&
+						ACTIVE_OUTBOUND.has(transfer.status)
+					);
+				}),
+	);
+
 const storeTransfer = async (
 	newTransfer: Partial<StoredTransfer>,
 	peer: string | undefined = undefined,
