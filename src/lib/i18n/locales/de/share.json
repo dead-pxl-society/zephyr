@@ -42,6 +42,7 @@
 	"remove_all_title": "Alle Dateien entfernen?",
 	"remove_all_description": "Diese Übertragung endet und das Teilen-Fenster wird geschlossen.",
 	"remove_all_confirm": "Alle entfernen",
+	"updated_parcel": "Paket aktualisiert",
 
 	"importing_title": "Deine Dateien werden vorbereitet",
 	"importing_description_one": "{{count}} Datei wird vorbereitet",

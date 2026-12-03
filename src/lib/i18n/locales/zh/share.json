@@ -39,6 +39,7 @@
 	"remove_all_title": "移除所有文件？",
 	"remove_all_description": "此次传输将结束，共享窗口将关闭。",
 	"remove_all_confirm": "全部移除",
+	"updated_parcel": "已更新包裹",
 
 	"importing_title": "正在准备你的文件",
 	"importing_description_other": "正在准备 {{count}} 个文件",

@@ -45,6 +45,7 @@
 	"remove_all_title": "Remover todos os arquivos?",
 	"remove_all_description": "Esta transferência vai terminar e a janela de compartilhamento será fechada.",
 	"remove_all_confirm": "Remover tudo",
+	"updated_parcel": "Pacote atualizado",
 
 	"importing_title": "Preparando seus arquivos",
 	"importing_description_one": "Preparando {{count}} arquivo",

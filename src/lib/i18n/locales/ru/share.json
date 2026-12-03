@@ -48,6 +48,7 @@
 	"remove_all_title": "Удалить все файлы?",
 	"remove_all_description": "Эта передача завершится, и окно отправки закроется.",
 	"remove_all_confirm": "Удалить все",
+	"updated_parcel": "Посылка обновлена",
 
 	"importing_title": "Готовим ваши файлы",
 	"importing_description_one": "Подготавливается {{count}} файл",

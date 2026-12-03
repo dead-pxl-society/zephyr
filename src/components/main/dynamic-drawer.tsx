@@ -34,6 +34,7 @@ type DynamicDrawerProps = {
 	onOpenChange?: (open: boolean) => void;
 	onClosed?: () => void;
 	onEscapeKeyDown?: (event: KeyboardEvent) => void;
+	onOpenAutoFocus?: (event: Event) => void;
 };
 
 export const DynamicDrawer = forwardRef(
@@ -51,6 +52,7 @@ export const DynamicDrawer = forwardRef(
 			onOpenChange,
 			onClosed,
 			onEscapeKeyDown,
+			onOpenAutoFocus,
 		}: PropsWithChildren<DynamicDrawerProps>,
 		ref: ForwardedRef<DynamicDrawerHandles>,
 	) => {
@@ -126,6 +128,7 @@ export const DynamicDrawer = forwardRef(
 					<Drawer.Content
 						asChild
 						onEscapeKeyDown={onEscapeKeyDown}
+						onOpenAutoFocus={onOpenAutoFocus}
 						className={cn(
 							"fixed z-10 overflow-hidden bg-background-popup outline-none",
 							edgeToEdge

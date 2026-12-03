@@ -39,6 +39,7 @@
 	"remove_all_title": "すべてのファイルを削除しますか？",
 	"remove_all_description": "この転送は終了し、共有ウィンドウが閉じます。",
 	"remove_all_confirm": "すべて削除",
+	"updated_parcel": "パーセルを更新しました",
 
 	"importing_title": "ファイルを準備しています",
 	"importing_description_other": "{{count}} 個のファイルを準備中",

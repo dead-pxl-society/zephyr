@@ -10,6 +10,7 @@ import { platform } from "@tauri-apps/plugin-os";
 import { MotionConfig, type Variants } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Toaster } from "sonner";
 import { DropOverlay } from "@/components/drop";
 import type { DynamicDrawerHandles } from "@/components/main/dynamic-drawer";
 import { ActionDrawer } from "@/components/share/action-drawer";
@@ -18,6 +19,7 @@ import {
 	type ContentStatus,
 	ShareSection,
 } from "@/components/share/share-section";
+import { showStatusToast } from "@/components/share/status-toast";
 import { UnselectedSection } from "@/components/share/unselected-section";
 import { WarpContent } from "@/components/warp-overlay";
 import { useStateRef } from "@/lib/hooks/use-state-ref";
@@ -27,6 +29,8 @@ import { type Parcel, useParcelStore } from "@/lib/store/parcels";
 import { hydratePeerStore } from "@/lib/store/peers";
 import {
 	getOutboundTransfer,
+	hasReachedAnyone,
+	isParcelSent,
 	pushParcelToPeer,
 	transferKey,
 } from "@/lib/store/transfers";
@@ -34,6 +38,10 @@ import { useUser } from "@/lib/store/user";
 import type { ImportError, PeerInfo } from "@/type";
 
 type ShareState = "import" | "share" | "unselected";
+
+const trimSeparator = (path: string) => path.replace(/[\\/]+$/, "");
+
+type DroppedFiles = { all: string[]; added: string[] };
 
 const avatarVariants: Variants = {
 	initial: { filter: "blur(4px)", opacity: 0.75 },
@@ -56,7 +64,10 @@ export const App = () => {
 	const [importFailed, setImportFailed, importFailedRef] = useStateRef(false);
 	const [updating, setUpdating, updatingRef] = useStateRef(false);
 	const [updatingFiles, setUpdatingFiles] = useState(1);
-	const [removing, setRemoving] = useState(false);
+	const [removing, setRemoving, removingRef] = useStateRef(false);
+	const [droppedFocus, setDroppedFocus] = useState<"primary" | "secondary">(
+		"primary",
+	);
 
 	const { t } = useTranslation(["share", "common"]);
 
@@ -68,11 +79,13 @@ export const App = () => {
 	const unlistenForImportError = useRef<UnlistenFn>(null);
 	const unlistenForUpdateError = useRef<UnlistenFn>(null);
 	const unlistenForOpenParcel = useRef<UnlistenFn>(null);
+	const unlistenForSelection = useRef<UnlistenFn>(null);
 
 	const currentSizeRef = useRef(0);
 
 	const droppedFilesDrawerRef = useRef<DynamicDrawerHandles>(null);
-	const droppedFilesRef = useRef<string[]>([]);
+	const droppedFilesRef = useRef<DroppedFiles>({ all: [], added: [] });
+	const announceUpdateRef = useRef(false);
 	const removeAllDrawerRef = useRef<DynamicDrawerHandles>(null);
 	const actionDrawerOpenRef = useRef(false);
 	const previousParcelRef = useRef<Parcel | null>(null);
@@ -90,16 +103,49 @@ export const App = () => {
 		}
 	};
 
+	const showsParcel = () =>
+		shareStateRef.current === "share" ||
+		(shareStateRef.current === "import" && !importFailedRef.current);
+
+	const isBusy = () =>
+		shareStateRef.current === "import" ||
+		updatingRef.current ||
+		removingRef.current;
+
+	const compareWithParcel = (files: string[]) => {
+		const parcelFiles = currentParcel.current?.files ?? [];
+		const parcelPaths = new Set(
+			parcelFiles.map((file) => trimSeparator(file.path)),
+		);
+		const selected = new Set(files.map(trimSeparator));
+
+		return {
+			added: files.filter((file) => !parcelPaths.has(trimSeparator(file))),
+			missing: parcelFiles
+				.filter((file) => !selected.has(trimSeparator(file.path)))
+				.map((file) => file.path),
+		};
+	};
+
+	const presentDroppedFiles = (all: string[], added: string[]) => {
+		const current = currentParcel.current;
+		droppedFilesRef.current = { all, added };
+		setDroppedFocus(
+			current && isParcelSent(current.id) ? "secondary" : "primary",
+		);
+		actionDrawerOpenRef.current = true;
+		droppedFilesDrawerRef.current?.present();
+	};
+
 	const handleDrop = (files: string[]) => {
-		if (shareStateRef.current === "unselected") {
+		if (!showsParcel()) {
 			importFiles(files);
 			return;
 		}
-		if (shareStateRef.current !== "share" || updatingRef.current) return;
+		if (isBusy()) return;
 
-		droppedFilesRef.current = files;
-		actionDrawerOpenRef.current = true;
-		droppedFilesDrawerRef.current?.present();
+		const { added } = compareWithParcel(files);
+		if (added.length > 0) presentDroppedFiles(files, added);
 	};
 
 	const dragging = useWindowDragDrop({ onDrop: handleDrop });
@@ -107,6 +153,7 @@ export const App = () => {
 	const restoreParcel = () => {
 		const previous = previousParcelRef.current;
 		previousParcelRef.current = null;
+		announceUpdateRef.current = false;
 		setUpdating(false);
 		setRemoving(false);
 		if (!previous) return;
@@ -115,10 +162,8 @@ export const App = () => {
 		useParcelStore.getState().upsertParcel(previous);
 	};
 
-	const handleAddToTransfer = async () => {
-		const files = droppedFilesRef.current;
+	const addFiles = async (files: string[]) => {
 		const previous = currentParcel.current;
-		droppedFilesDrawerRef.current?.dismiss();
 		if (!previous || files.length === 0) return;
 
 		// Import progress divides by the parcel size, so count only the new files.
@@ -135,15 +180,59 @@ export const App = () => {
 		}
 	};
 
-	const handleStartNewTransfer = () => {
-		const files = droppedFilesRef.current;
-		droppedFilesDrawerRef.current?.dismiss();
+	const startNewTransfer = (files: string[]) => {
 		setContentStatus("devices");
 		importFiles(files);
 	};
 
+	const handleAddToTransfer = () => {
+		const { added } = droppedFilesRef.current;
+		droppedFilesDrawerRef.current?.dismiss();
+		addFiles(added);
+	};
+
+	const handleSelection = (files: string[]) => {
+		if (!showsParcel()) {
+			importFiles(files);
+			return;
+		}
+		if (isBusy() || actionDrawerOpenRef.current) return;
+
+		const current = currentParcel.current;
+		if (!current) return;
+		const { added, missing } = compareWithParcel(files);
+
+		if (added.length === 0 && missing.length === 0) {
+			invoke("hide_window");
+			return;
+		}
+		if (missing.length === 0) {
+			addFiles(added);
+			return;
+		}
+		if (added.length > 0) {
+			presentDroppedFiles(files, added);
+			return;
+		}
+		// The people who got the old ticket keep their file list, so the
+		// smaller selection becomes its own transfer.
+		if (hasReachedAnyone(current.id)) {
+			startNewTransfer(files);
+			return;
+		}
+
+		announceUpdateRef.current = true;
+		handleRemoveFiles(missing);
+	};
+
+	const handleStartNewTransfer = () => {
+		const { all } = droppedFilesRef.current;
+		droppedFilesDrawerRef.current?.dismiss();
+		startNewTransfer(all);
+	};
+
 	const handleDroppedFilesClosed = () => {
-		droppedFilesRef.current = [];
+		droppedFilesRef.current = { all: [], added: [] };
 		actionDrawerOpenRef.current = false;
 	};
 
@@ -206,6 +295,10 @@ export const App = () => {
 
 					setParcel(par);
 					previousParcelRef.current = null;
+					if (announceUpdateRef.current) {
+						announceUpdateRef.current = false;
+						showStatusToast(t("updated_parcel"));
+					}
 					setUpdating(false);
 					setRemoving(false);
 				}
@@ -226,6 +319,13 @@ export const App = () => {
 		);
 	}, []);
 
+	const listenForSelection = useCallback(async () => {
+		unlistenForSelection.current = await listen<string[]>(
+			"share:selection",
+			(event) => handleSelection(event.payload),
+		);
+	}, []);
+
 	const listenForOpenParcel = useCallback(async () => {
 		unlistenForOpenParcel.current = await listen<Parcel>(
 			"share:open_parcel",
@@ -235,6 +335,7 @@ export const App = () => {
 				droppedFilesDrawerRef.current?.dismiss();
 				removeAllDrawerRef.current?.dismiss();
 				previousParcelRef.current = null;
+				announceUpdateRef.current = false;
 				setUpdating(false);
 				setRemoving(false);
 
@@ -353,6 +454,7 @@ export const App = () => {
 			listenForImportError();
 			listenForUpdateError();
 			listenForOpenParcel();
+			listenForSelection();
 		}
 
 		return () => {
@@ -364,6 +466,11 @@ export const App = () => {
 			if (unlistenForImportError.current) {
 				unlistenForImportError.current();
 				unlistenForImportError.current = null;
+			}
+
+			if (unlistenForSelection.current) {
+				unlistenForSelection.current();
+				unlistenForSelection.current = null;
 			}
 
 			if (unlistenForOpenParcel.current) {
@@ -470,6 +577,7 @@ export const App = () => {
 				description={t("dropped_files_description")}
 				secondaryLabel={t("start_new_transfer")}
 				primaryLabel={t("add_to_transfer")}
+				focus={droppedFocus}
 				onSecondary={handleStartNewTransfer}
 				onPrimary={handleAddToTransfer}
 				onClosed={handleDroppedFilesClosed}
@@ -486,6 +594,7 @@ export const App = () => {
 				onPrimary={handleRemoveAll}
 				onClosed={handleRemoveAllClosed}
 			/>
+			<Toaster position="bottom-center" offset={16} />
 		</main>
 	);
 };

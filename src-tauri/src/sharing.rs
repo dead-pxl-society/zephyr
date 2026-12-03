@@ -209,6 +209,13 @@ pub(crate) fn handle_share_shortcut(files: Vec<String>, handle: &tauri::AppHandl
         show_window(&share_window);
     }
 
+    // A visible window may hold a parcel the user wants to extend, so it
+    // decides between adding and a new transfer.
+    if is_visible {
+        let _ = handle.emit_to("share", "share:selection", &files);
+        return;
+    }
+
     let parcel = Parcel::new_with_files(files);
 
     let _ = handle.emit("import_start", &parcel);

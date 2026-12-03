@@ -45,6 +45,7 @@
 	"remove_all_title": "Retirer tous les fichiers ?",
 	"remove_all_description": "Ce transfert prendra fin et la fenêtre de partage se fermera.",
 	"remove_all_confirm": "Tout retirer",
+	"updated_parcel": "Colis mis à jour",
 
 	"importing_title": "Préparation de vos fichiers",
 	"importing_description_one": "Préparation de {{count}} fichier",

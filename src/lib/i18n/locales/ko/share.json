@@ -39,6 +39,7 @@
 	"remove_all_title": "모든 파일을 제거할까요?",
 	"remove_all_description": "이 전송이 종료되고 공유 창이 닫힙니다.",
 	"remove_all_confirm": "모두 제거",
+	"updated_parcel": "꾸러미를 업데이트했습니다",
 
 	"importing_title": "파일을 준비하고 있습니다",
 	"importing_description_other": "파일 {{count}}개 준비 중",

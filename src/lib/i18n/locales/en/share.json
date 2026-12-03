@@ -42,6 +42,7 @@
 	"remove_all_title": "Remove all files?",
 	"remove_all_description": "This transfer will end and the share window will close.",
 	"remove_all_confirm": "Remove all",
+	"updated_parcel": "Updated parcel",
 
 	"importing_title": "Getting your files ready",
 	"importing_description_one": "Preparing {{count}} file",
