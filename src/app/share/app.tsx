@@ -67,6 +67,7 @@ export const App = () => {
 	const unlistenForTransferReady = useRef<UnlistenFn>(null);
 	const unlistenForImportError = useRef<UnlistenFn>(null);
 	const unlistenForUpdateError = useRef<UnlistenFn>(null);
+	const unlistenForOpenParcel = useRef<UnlistenFn>(null);
 
 	const currentSizeRef = useRef(0);
 
@@ -225,6 +226,28 @@ export const App = () => {
 		);
 	}, []);
 
+	const listenForOpenParcel = useCallback(async () => {
+		unlistenForOpenParcel.current = await listen<Parcel>(
+			"share:open_parcel",
+			(event) => {
+				const opened = event.payload;
+
+				droppedFilesDrawerRef.current?.dismiss();
+				removeAllDrawerRef.current?.dismiss();
+				previousParcelRef.current = null;
+				setUpdating(false);
+				setRemoving(false);
+
+				setImportingParcelRef(opened);
+				setImportingParcel(opened);
+				setParcel(opened);
+				setImportFailed(false);
+				setContentStatus("devices");
+				setShareState("share");
+			},
+		);
+	}, []);
+
 	const listenForImportError = useCallback(async () => {
 		unlistenForImportError.current = await listen<ImportError>(
 			"import_error",
@@ -329,6 +352,7 @@ export const App = () => {
 			listenForTransferReady();
 			listenForImportError();
 			listenForUpdateError();
+			listenForOpenParcel();
 		}
 
 		return () => {
@@ -340,6 +364,11 @@ export const App = () => {
 			if (unlistenForImportError.current) {
 				unlistenForImportError.current();
 				unlistenForImportError.current = null;
+			}
+
+			if (unlistenForOpenParcel.current) {
+				unlistenForOpenParcel.current();
+				unlistenForOpenParcel.current = null;
 			}
 
 			if (unlistenForUpdateError.current) {

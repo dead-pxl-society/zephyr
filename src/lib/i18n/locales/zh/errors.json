@@ -36,6 +36,7 @@
 	"error_completing_onboarding": "无法保存你的设置进度，请重试。",
 
 	"generic": "出了点问题，请重试。",
+	"parcel_not_found": "此次传输已不可用。请重新共享文件以发送。",
 	"refresh_failed": "无法刷新设备",
 	"node_unavailable": "Zephyr 网络尚未就绪，请稍后重试。",
 	"unknown_peer": "Zephyr 不认识该对端。",

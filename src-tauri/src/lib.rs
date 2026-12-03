@@ -151,6 +151,7 @@ pub fn run() {
             net::api::answer_share_request,
             net::api::cancel_share_request,
             net::api::delete_imported_tag,
+            net::api::open_parcel_in_share_window,
             net::api::endpoint_ticket,
             db::api::user::update_user_cmd,
             db::api::user::get_one_user,

@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use iroh::{EndpointAddr, EndpointId};
 use iroh_blobs::ticket::BlobTicket;
 use iroh_tickets::endpoint::EndpointTicket;
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 use tokio::sync::mpsc;
 
 use crate::{
@@ -17,6 +17,7 @@ use crate::{
         file::{FileEntry, calculate_selection_hash},
         parcel::{Parcel, map_files_to_parcel},
     },
+    window::show_window,
 };
 
 pub async fn download_inner(
@@ -164,6 +165,26 @@ pub async fn cancel_share_request(
     state: tauri::State<'_, AppState>,
 ) -> Result<()> {
     state.node()?.share.cancel(request_id);
+
+    Ok(())
+}
+
+#[tauri::command]
+pub fn open_parcel_in_share_window(
+    parcel: Parcel,
+    app: tauri::AppHandle,
+    state: tauri::State<'_, AppState>,
+) -> Result<()> {
+    if state.parcel_cache().hash(parcel.id).is_none() {
+        return Err(Error::ParcelNotFound);
+    }
+
+    let window = app
+        .get_webview_window("share")
+        .ok_or_else(|| Error::NoWindowWithLabel("share".to_string()))?;
+
+    app.emit_to("share", "share:open_parcel", &parcel)?;
+    show_window(&window);
 
     Ok(())
 }

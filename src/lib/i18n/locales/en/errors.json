@@ -36,6 +36,7 @@
 	"error_completing_onboarding": "We couldn't save your onboarding progress. Please try again.",
 
 	"generic": "Something went wrong. Please try again.",
+	"parcel_not_found": "This transfer is no longer available. Share the files again to send them.",
 	"refresh_failed": "Couldn't refresh devices",
 	"node_unavailable": "Zephyr's network isn't ready yet. Please try again in a moment.",
 	"unknown_peer": "This peer isn't known to Zephyr.",
