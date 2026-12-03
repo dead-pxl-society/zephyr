@@ -46,7 +46,7 @@ const notifyTransferStarted = (transferId: number, from?: PeerInfo) => {
 
 /** Replaces the progress notification, or just clears it if the user is looking at the app. */
 const notifyTransferFinished = async (transferId: number) => {
-	if (!isMainWindow) return;
+	if (!isMainWindow) return false;
 	const id = transferNotificationId(transferId);
 	const shown = await sendNotification({
 		id,
@@ -54,6 +54,7 @@ const notifyTransferFinished = async (transferId: number) => {
 		body: i18n.t("notifications:transfer_complete_body"),
 	});
 	if (!shown) closeNotification(id);
+	return shown;
 };
 
 /** Fallback for a request the backend never resolves (peer accepted but never fetched). */
@@ -657,7 +658,7 @@ listen<SendProgress>("send_progress", (event) => {
 		};
 		storeTransfer(newTransfer, current?.to?.endpointId);
 
-		playSound("sparkle");
+		playSound("success");
 		scheduleDeleteOutbound(key, 2000);
 		setTimeout(() => {
 			queryClient.invalidateQueries({ queryKey: ["transfers"] });
@@ -793,8 +794,9 @@ listen<ExportEvent>("export_event", (event) => {
 		};
 		storeTransfer(newTransfer, current.from?.endpointId);
 
-		playSound("success");
-		notifyTransferFinished(transferId);
+		notifyTransferFinished(transferId).then((shown) => {
+			if (!shown) playSound("success");
+		});
 		setTimeout(() => {
 			queryClient.invalidateQueries({ queryKey: ["transfers"] });
 			deleteInbound(transferId);

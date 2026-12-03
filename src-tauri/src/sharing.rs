@@ -239,7 +239,7 @@ pub(crate) async fn handle_share_messages(
                     continue;
                 }
 
-                let _ = app.emit("sound:play", "chime");
+                let _ = app.emit("sound:play", "loading");
             }
         }
     }
@@ -265,7 +265,6 @@ pub(crate) async fn handle_receive(app: &tauri::AppHandle) -> Result<()> {
             .receive(ticket, &download_dir, temp_dir, progress_tx, export_tx)
             .await?;
 
-        let _ = app.emit("sound:play", "ready");
         tauri::async_runtime::spawn(handle_get_progress(app.clone(), None, progress_rx, true));
         tauri::async_runtime::spawn(handle_export_events(app.clone(), export_rx));
 

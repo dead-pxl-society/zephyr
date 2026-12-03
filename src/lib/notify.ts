@@ -42,17 +42,27 @@ export async function openNotificationSettings() {
 	await invoke("open_notification_settings");
 }
 
-/** Returns whether a notification was actually shown. */
-export async function sendNotification(
-	options: NotificationOptions,
-): Promise<boolean> {
+/** Can show the OS permission prompt. */
+export async function canNotify(): Promise<boolean> {
 	if (useUserStore.getState().user?.notifications === false) return false;
 
 	try {
 		const isFocused = await getCurrentWebviewWindow().isFocused();
 		if (isFocused) return false;
-		if (!(await checkPermission())) return false;
+		return await checkPermission();
+	} catch (e) {
+		console.error("[notify] couldn't check notification state", e);
+		return false;
+	}
+}
 
+/** Returns whether a notification was actually shown. */
+export async function sendNotification(
+	options: NotificationOptions,
+): Promise<boolean> {
+	if (!(await canNotify())) return false;
+
+	try {
 		return await invoke<boolean>("show_notification", {
 			request: { id: crypto.randomUUID(), ...options },
 		});
