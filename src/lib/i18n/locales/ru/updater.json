@@ -7,9 +7,12 @@
 	"action_check_now": "Проверить обновления",
 	"action_checking": "Проверка…",
 	"update_available": "Доступно обновление",
+	"announcement": "Вышел Zephyr {{version}}",
 	"action_update_now": "Обновить до {{version}}",
 	"action_downloading": "Загрузка…",
-	"action_downloading_percent": "Загрузка… {{percent}} %",
+	"action_downloading_percent": "Загрузка · {{percent}} %",
 	"setting_update_available": "Доступна версия {{version}}.",
-	"action_installing": "Установка…"
+	"action_installing": "Установка…",
+	"installed": "Обновление установлено",
+	"install_failed": "Ошибка обновления"
 }

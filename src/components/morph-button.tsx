@@ -5,7 +5,7 @@ export type MorphButtonProps = {
 	contentKey: string;
 } & ButtonProps;
 
-const variants: Variants = {
+export const morphVariants: Variants = {
 	initial: { opacity: 0, transform: "scale(0.5)", filter: "blur(4px)" },
 	animate: { opacity: 1, transform: "scale(1)", filter: "blur(0px)" },
 	exit: { opacity: 0, transform: "scale(0.5)", filter: "blur(4px)" },
@@ -21,7 +21,7 @@ export const MorphButton = ({
 			<AnimatePresence mode="wait" initial={false}>
 				<motion.span
 					key={contentKey}
-					variants={variants}
+					variants={morphVariants}
 					initial="initial"
 					animate="animate"
 					exit="exit"

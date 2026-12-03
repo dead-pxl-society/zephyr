@@ -33,7 +33,8 @@ export const SupportPage = () => {
 	const busy =
 		status === "checking" ||
 		status === "downloading" ||
-		status === "installing";
+		status === "installing" ||
+		status === "installed";
 
 	const downloadPercent =
 		total && total > 0
@@ -44,7 +45,8 @@ export const SupportPage = () => {
 		if (
 			status === "available" ||
 			status === "downloading" ||
-			status === "installing"
+			status === "installing" ||
+			status === "installed"
 		)
 			return t("updater:setting_update_available", { version: updateVersion });
 		return version
@@ -56,6 +58,7 @@ export const SupportPage = () => {
 		status === "available" ? downloadAndInstall() : checkNow();
 
 	const updateLabel = () => {
+		if (status === "installed") return t("updater:installed");
 		if (status === "installing") return t("updater:action_installing");
 		if (status === "downloading")
 			return downloadPercent === null
