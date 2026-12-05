@@ -398,17 +398,27 @@ impl FamilyRuntime {
         self.leave_topic(false).await;
     }
 
-    /// Manual recovery: drop the gossip topic and join it again on fresh
-    /// connections, then catch up with members and settings. Presence is
-    /// kept as the UI last saw it until members have had a chance to answer,
-    /// so devices that are still there never blink offline.
+    /// Presence is kept as the UI last saw it until members have had a chance
+    /// to answer, so devices that are still there never blink offline.
     pub async fn refresh(self: &Arc<Self>) {
-        if !matches!(FamilyController::get_one(&self.db).await, Ok(Some(_))) {
+        let Ok(Some(row)) = FamilyController::get_one(&self.db).await else {
             return;
-        }
+        };
 
         let previously_online: Vec<PublicKey> =
             self.presence.iter().map(|entry| *entry.key()).collect();
+
+        // A pooled connection can outlive the path it was opened on (VPN up,
+        // network switch) and keep failing until it idles out.
+        if let Ok(state) = row.state() {
+            let self_id = self.endpoint.id();
+            for member in state.roster.member_ids() {
+                if member != self_id {
+                    let _ = self.device.pool.close(member).await;
+                    let _ = self.clip.pool.close(member).await;
+                }
+            }
+        }
 
         self.leave_topic(false).await;
         if let Err(e) = self.ensure_topic().await {
