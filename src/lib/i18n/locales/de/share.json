@@ -33,9 +33,22 @@
 	"drop_files_title": "Lass los",
 	"drop_files_description": "Leg deine Dateien ab, um zu teilen",
 
+	"dropped_files_title": "Zu dieser Übertragung hinzufügen?",
+	"dropped_files_description": "Nur wer die Dateien ab jetzt von dir bekommt, erhält auch die neuen.",
+	"add_to_transfer": "Hinzufügen",
+	"start_new_transfer": "Neue Übertragung",
+	"action_remove": "Entfernen",
+	"remove_all_blocked": "Warte, bis das Senden fertig ist, um alle Dateien zu entfernen.",
+	"remove_all_title": "Alle Dateien entfernen?",
+	"remove_all_description": "Diese Übertragung endet und das Teilen-Fenster wird geschlossen.",
+	"remove_all_confirm": "Alle entfernen",
+	"updated_parcel": "Paket aktualisiert",
+
 	"importing_title": "Deine Dateien werden vorbereitet",
 	"importing_description_one": "{{count}} Datei wird vorbereitet",
 	"importing_description_other": "{{count}} Dateien werden vorbereitet",
+	"importing_new_files_title": "Neue Dateien werden importiert",
+	"status_importing": "Importiere",
 
 	"file_preview_alt": "Vorschau der aktuellen Datei",
 
@@ -52,5 +65,8 @@
 	"shortcut_reject_description": "Die neueste eingehende Teilen-Anfrage ablehnen, ohne die App zu öffnen",
 
 	"import_failed_title": "Deine Dateien konnten nicht vorbereitet werden",
-	"import_failed_description": "Drücke Esc, um es erneut zu versuchen"
+	"import_failed_description": "Drücke Esc, um es erneut zu versuchen",
+
+	"empty_select_title": "Noch nichts zum Teilen",
+	"empty_select_description": "Klicke auf {{action}}, um Dateien von deinem Gerät auszuwählen."
 }

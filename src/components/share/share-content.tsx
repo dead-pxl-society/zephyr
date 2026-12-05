@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import type { Parcel } from "@/lib/store/parcels";
 import { getOutboundTransfer, transferKey } from "@/lib/store/transfers";
 import { cn } from "@/lib/utils";
+import { peerDisplayName } from "@/lib/utils/peer";
 import type { Peer, PeerInfo } from "@/type";
 import { ContactSearch } from "./contact-search";
 import { ParcelManager } from "./parcel-manager";
@@ -20,6 +21,8 @@ interface ShareContentProps {
 	animateOnMount?: boolean;
 	onPush?: (peer: PeerInfo) => void;
 	onCancel?: (endpointId: string) => void;
+	removing?: boolean;
+	onRemoveFiles?: (paths: string[]) => void;
 	onContentStatusChange: (status: ContentStatus) => void;
 }
 
@@ -60,6 +63,8 @@ export const ShareContent = ({
 	animateOnMount = true,
 	onPush,
 	onCancel,
+	removing,
+	onRemoveFiles,
 	onContentStatusChange,
 }: ShareContentProps) => {
 	const hasMountedRef = useRef(false);
@@ -93,7 +98,8 @@ export const ShareContent = ({
 			return;
 		}
 
-		if (onPush) onPush({ endpointId: peer.endpointId, name: peer.name });
+		if (onPush)
+			onPush({ endpointId: peer.endpointId, name: peerDisplayName(peer) });
 	};
 
 	useEffect(() => {
@@ -112,7 +118,14 @@ export const ShareContent = ({
 			);
 
 		if (contentStatus === "parcel")
-			return <ParcelManager parcel={parcel} onBack={handleBack} />;
+			return (
+				<ParcelManager
+					parcel={parcel}
+					removing={removing}
+					onBack={handleBack}
+					onRemoveFiles={onRemoveFiles}
+				/>
+			);
 
 		return (
 			<PeerPicker

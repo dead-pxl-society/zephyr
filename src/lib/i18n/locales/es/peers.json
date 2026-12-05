@@ -33,6 +33,7 @@
 	"action_add_contact": "Agregar contacto",
 	"action_add_device": "Agregar dispositivo",
 	"action_remove": "Quitar",
+	"action_reset_name": "Usar su nombre",
 	"action_add_manually": "Agregar manualmente",
 	"action_add_as_contact": "Agregar a contactos",
 	"adding_contact": "Agregando a contactos…",

@@ -1,18 +1,23 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use iroh::{EndpointAddr, EndpointId};
 use iroh_blobs::ticket::BlobTicket;
 use iroh_tickets::endpoint::EndpointTicket;
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 use tokio::sync::mpsc;
 
 use crate::{
     error::{Error, Result},
     net::proto::share::{PeerInfo, ShareInfo},
-    sharing::handle_selected_files,
+    net::util::canonicalized_path_to_string,
+    sharing::{handle_parcel_add, handle_parcel_remove, handle_selected_files},
     state::AppState,
     transfer::{handle_export_events, handle_get_progress},
-    util::{file::calculate_selection_hash, parcel::Parcel},
+    util::{
+        file::{FileEntry, calculate_selection_hash},
+        parcel::{Parcel, map_files_to_parcel},
+    },
+    window::show_window,
 };
 
 pub async fn download_inner(
@@ -67,6 +72,61 @@ pub async fn import(
 }
 
 #[tauri::command]
+pub async fn add_parcel_files(
+    parcel: Parcel,
+    files: Vec<String>,
+    app: tauri::AppHandle,
+) -> Result<Parcel> {
+    let mut entries = parcel.files.clone().unwrap_or_default();
+    entries.retain(|entry| !files.contains(&entry.path));
+    entries.extend(map_files_to_parcel(files.clone()));
+
+    let pending = pending_parcel(parcel, entries);
+    let paths = files.iter().map(PathBuf::from).collect();
+    handle_parcel_add(paths, &app, &pending);
+
+    Ok(pending)
+}
+
+/// `files` takes the paths of the parcel's top-level files, as in
+/// `Parcel::files`.
+#[tauri::command]
+pub async fn remove_parcel_files(
+    parcel: Parcel,
+    files: Vec<String>,
+    app: tauri::AppHandle,
+) -> Result<Parcel> {
+    let names = files
+        .iter()
+        .map(|path| {
+            let name = Path::new(path)
+                .file_name()
+                .ok_or_else(|| Error::InvalidPath(path.clone()))?;
+            canonicalized_path_to_string(name, true)
+        })
+        .collect::<Result<Vec<_>>>()?;
+
+    let mut entries = parcel.files.clone().unwrap_or_default();
+    entries.retain(|entry| !files.contains(&entry.path));
+
+    let pending = pending_parcel(parcel, entries);
+    handle_parcel_remove(names, &app, &pending);
+
+    Ok(pending)
+}
+
+fn pending_parcel(parcel: Parcel, files: Vec<FileEntry>) -> Parcel {
+    Parcel {
+        total_files: Some(files.len()),
+        files: Some(files),
+        size: None,
+        ticket: None,
+        hash: None,
+        ..parcel
+    }
+}
+
+#[tauri::command]
 pub async fn push(
     endpoint_id: EndpointId,
     info: ShareInfo,
@@ -105,6 +165,26 @@ pub async fn cancel_share_request(
     state: tauri::State<'_, AppState>,
 ) -> Result<()> {
     state.node()?.share.cancel(request_id);
+
+    Ok(())
+}
+
+#[tauri::command]
+pub fn open_parcel_in_share_window(
+    parcel: Parcel,
+    app: tauri::AppHandle,
+    state: tauri::State<'_, AppState>,
+) -> Result<()> {
+    if state.parcel_cache().hash(parcel.id).is_none() {
+        return Err(Error::ParcelNotFound);
+    }
+
+    let window = app
+        .get_webview_window("share")
+        .ok_or_else(|| Error::NoWindowWithLabel("share".to_string()))?;
+
+    app.emit_to("share", "share:open_parcel", &parcel)?;
+    show_window(&window);
 
     Ok(())
 }

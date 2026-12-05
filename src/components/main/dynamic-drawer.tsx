@@ -27,8 +27,14 @@ type DynamicDrawerProps = {
 	hideClose?: boolean;
 	preventClose?: boolean;
 	fullscreen?: boolean;
+	edgeToEdge?: boolean;
+	className?: string;
+	overlayClassName?: string;
+	contentClassName?: string;
 	onOpenChange?: (open: boolean) => void;
 	onClosed?: () => void;
+	onEscapeKeyDown?: (event: KeyboardEvent) => void;
+	onOpenAutoFocus?: (event: Event) => void;
 };
 
 export const DynamicDrawer = forwardRef(
@@ -38,9 +44,15 @@ export const DynamicDrawer = forwardRef(
 			viewKey,
 			preventClose,
 			fullscreen,
+			edgeToEdge,
 			hideClose,
+			className,
+			overlayClassName,
+			contentClassName,
 			onOpenChange,
 			onClosed,
+			onEscapeKeyDown,
+			onOpenAutoFocus,
 		}: PropsWithChildren<DynamicDrawerProps>,
 		ref: ForwardedRef<DynamicDrawerHandles>,
 	) => {
@@ -106,15 +118,28 @@ export const DynamicDrawer = forwardRef(
 			<Drawer.Root open={open} onOpenChange={handleOpenChange}>
 				<Drawer.Portal>
 					<Drawer.Overlay
-						className="fixed inset-0 z-10 bg-black/20"
-						onClick={dismiss}
+						className={cn(
+							"fixed inset-0 z-10 bg-black/20",
+							edgeToEdge && "macos-glass:rounded-3xl",
+							overlayClassName,
+						)}
+						onClick={preventClose ? undefined : dismiss}
 					/>
 					<Drawer.Content
 						asChild
+						onEscapeKeyDown={onEscapeKeyDown}
+						onOpenAutoFocus={onOpenAutoFocus}
 						className={cn(
-							"fixed right-4 bottom-4 z-10 mx-auto max-w-[361px] overflow-hidden rounded-[36px] bg-background-popup outline-none md:mx-auto md:w-full",
-							fullscreen ? "left-4" : "left-[calc(1rem+224px)]",
+							"fixed z-10 overflow-hidden bg-background-popup outline-none",
+							edgeToEdge
+								? // Square corners would show past the transparent glass window's rounded edge.
+									"inset-x-0 bottom-0 rounded-t-[28px] macos-glass:rounded-b-3xl"
+								: [
+										"right-4 bottom-4 mx-auto max-w-[361px] rounded-[36px] md:mx-auto md:w-full",
+										fullscreen ? "left-4" : "left-[calc(1rem+224px)]",
+									],
 							!open && "bottom-0",
+							className,
 						)}
 					>
 						<motion.div
@@ -137,7 +162,10 @@ export const DynamicDrawer = forwardRef(
 									</button>
 								</Drawer.Close>
 							)}
-							<div ref={elementRef} className="px-6 pt-2.5 pb-6 antialiased">
+							<div
+								ref={elementRef}
+								className={cn("px-6 pt-2.5 pb-6 antialiased", contentClassName)}
+							>
 								<AnimatePresence
 									initial={false}
 									mode="popLayout"

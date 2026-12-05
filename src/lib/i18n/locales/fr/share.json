@@ -36,10 +36,23 @@
 	"drop_files_title": "Lâchez tout",
 	"drop_files_description": "Déposez vos fichiers pour commencer le partage",
 
+	"dropped_files_title": "Ajouter à ce transfert ?",
+	"dropped_files_description": "Seules les personnes à qui vous envoyez à partir de maintenant recevront les nouveaux fichiers.",
+	"add_to_transfer": "Ajouter",
+	"start_new_transfer": "Nouveau transfert",
+	"action_remove": "Retirer",
+	"remove_all_blocked": "Attendez la fin de l'envoi pour retirer tous les fichiers.",
+	"remove_all_title": "Retirer tous les fichiers ?",
+	"remove_all_description": "Ce transfert prendra fin et la fenêtre de partage se fermera.",
+	"remove_all_confirm": "Tout retirer",
+	"updated_parcel": "Colis mis à jour",
+
 	"importing_title": "Préparation de vos fichiers",
 	"importing_description_one": "Préparation de {{count}} fichier",
 	"importing_description_many": "Préparation de {{count}} fichiers",
 	"importing_description_other": "Préparation de {{count}} fichiers",
+	"importing_new_files_title": "Importation des nouveaux fichiers",
+	"status_importing": "Importation de",
 
 	"file_preview_alt": "Aperçu du fichier actuel",
 
@@ -56,5 +69,8 @@
 	"shortcut_reject_description": "Refuser la dernière demande de partage entrante sans ouvrir l'application",
 
 	"import_failed_title": "Impossible de préparer vos fichiers",
-	"import_failed_description": "Appuyez sur Échap pour réessayer"
+	"import_failed_description": "Appuyez sur Échap pour réessayer",
+
+	"empty_select_title": "Rien à partager pour l’instant",
+	"empty_select_description": "Cliquez sur {{action}} pour choisir des fichiers sur votre appareil."
 }

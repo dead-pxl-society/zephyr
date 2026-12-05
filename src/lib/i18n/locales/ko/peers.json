@@ -33,6 +33,7 @@
 	"action_add_contact": "연락처 추가",
 	"action_add_device": "기기 추가",
 	"action_remove": "삭제",
+	"action_reset_name": "상대방 이름 사용",
 	"action_add_manually": "직접 추가",
 	"action_add_as_contact": "연락처에 추가",
 	"adding_contact": "연락처에 추가하는 중",

@@ -19,18 +19,19 @@ use tokio_util::sync::CancellationToken;
 use crate::{
     db::model::{
         config::{ConfigController, ConfigEntry},
+        contact_sync::ContactEntry,
         family::{FamilyController, FamilyPatch, FamilyState, PreviousFamily},
-        user::{SerializableUser, User},
+        user::SerializableUser,
     },
     error::{Error, Result},
     family::{
-        AdoptContext, Evaluation, apply_state, clear_pending_kicks_for, evaluate_roster,
+        AdoptContext, Evaluation, apply_state, clear_pending_kicks_for, contacts, evaluate_roster,
         generate_secret, now_ms, record_previous_family,
         roster::{RosterDoc, RosterMember, SignedRoster},
         wipe_family,
     },
     net::proto::{read_prefixed_bytes, write_prefixed_bytes},
-    util::device::Platform,
+    util::{device::Platform, local_user::LocalUser},
 };
 
 pub const DEVICE_ALPN: &[u8] = b"zephyr/device/0";
@@ -112,6 +113,12 @@ pub enum DeviceWire {
     },
     ConfigSyncResponse {
         entries: Vec<ConfigEntry>,
+    },
+    ContactSyncRequest {
+        entries: Vec<ContactEntry>,
+    },
+    ContactSyncResponse {
+        entries: Vec<ContactEntry>,
     },
 }
 
@@ -272,6 +279,7 @@ pub enum DeviceMessage {
         session_id: usize,
     },
     ConfigChanged,
+    ContactsChanged(contacts::Applied),
     /// A new roster was adopted and persisted (pairing, epoch push, or sync).
     /// The handler emits `family_updated` and the runtime rotates the gossip
     /// topic from the freshly persisted state.
@@ -283,7 +291,7 @@ pub enum DeviceMessage {
 #[derive(Debug, Clone)]
 pub struct DeviceProtocol {
     db: Surreal<Db>,
-    user: User,
+    user: LocalUser,
     endpoint: Endpoint,
     sender: mpsc::Sender<DeviceMessage>,
     pub(crate) pool: ConnectionPool,
@@ -311,7 +319,7 @@ impl Drop for SessionGuard {
 impl DeviceProtocol {
     pub fn new(
         db: Surreal<Db>,
-        user: User,
+        user: LocalUser,
         endpoint: Endpoint,
         sender: mpsc::Sender<DeviceMessage>,
         pool: ConnectionPool,
@@ -359,10 +367,11 @@ impl DeviceProtocol {
     }
 
     fn self_member(&self) -> RosterMember {
+        let user = self.user.get();
         RosterMember {
             endpoint_id: self.self_id(),
-            name: self.user.name.clone(),
-            platform: self.user.platform.clone(),
+            name: user.name,
+            platform: user.platform,
             ticket: EndpointTicket::new(self.endpoint.addr()),
         }
     }
@@ -382,11 +391,12 @@ impl DeviceProtocol {
     }
 
     fn serializable_user(&self) -> SerializableUser {
+        let user = self.user.get();
         SerializableUser {
-            id: self.user.id.to_string(),
+            id: user.id.to_string(),
             endpoint_id: Some(self.self_id()),
-            name: self.user.name.clone(),
-            platform: self.user.platform.clone(),
+            name: user.name,
+            platform: user.platform,
         }
     }
 
@@ -940,6 +950,79 @@ impl DeviceProtocol {
         self.merge_config(&entries).await
     }
 
+    async fn contacts_sync_enabled(&self) -> Result<bool> {
+        Ok(ConfigController::state(&self.db).await?.contacts_sync())
+    }
+
+    pub async fn sync_contacts_with(&self, remote: PublicKey) -> Result<()> {
+        if !self.contacts_sync_enabled().await? {
+            return Ok(());
+        }
+
+        let local = contacts::local_entries(&self.db).await?;
+        let connection = self.pool.get_or_connect(remote).await?;
+
+        let entries = tokio::time::timeout(REQUEST_TIMEOUT, async {
+            let (mut send, mut recv) = connection.open_bi().await.map_err(Error::from)?;
+
+            let request = DeviceWire::ContactSyncRequest { entries: local };
+            write_prefixed_bytes(&mut send, &request.to_bytes()).await?;
+            send.finish().map_err(Error::from)?;
+
+            match read_wire_plain(&mut recv).await? {
+                DeviceWire::ContactSyncResponse { entries } => Ok(entries),
+                _ => Err(Error::DeviceProtocol(
+                    "expected contact sync response".into(),
+                )),
+            }
+        })
+        .await??;
+
+        self.merge_contacts(&entries).await
+    }
+
+    async fn merge_contacts(&self, incoming: &[ContactEntry]) -> Result<()> {
+        let applied = contacts::apply_remote(&self.db, self.self_id(), incoming).await?;
+        if applied.changed {
+            let _ = self
+                .sender
+                .send(DeviceMessage::ContactsChanged(applied))
+                .await;
+        }
+
+        Ok(())
+    }
+
+    async fn accept_contact_sync(
+        &self,
+        remote_id: PublicKey,
+        send: &mut iroh::endpoint::SendStream,
+        entries: Vec<ContactEntry>,
+    ) -> Result<()> {
+        let Some(state) = self.current_state().await? else {
+            return Err(Error::NoFamily);
+        };
+
+        if !state.roster.contains(&remote_id) {
+            return Err(Error::NotAFamilyMember);
+        }
+
+        // Reply anyway so the requester does not time out.
+        let enabled = self.contacts_sync_enabled().await?;
+        let local = if enabled {
+            contacts::local_entries(&self.db).await?
+        } else {
+            Vec::new()
+        };
+        let response = DeviceWire::ContactSyncResponse { entries: local };
+        write_prefixed_bytes(send, &response.to_bytes()).await?;
+
+        if !enabled {
+            return Ok(());
+        }
+        self.merge_contacts(&entries).await
+    }
+
     /// We learned a newer epoch exists but can't adopt it from the device
     /// that told us (not in our roster): sync with the members we do trust
     /// until one answers conclusively.
@@ -1299,6 +1382,10 @@ impl ProtocolHandler for DeviceProtocol {
                 DeviceWire::ConfigSyncRequest { entries } => {
                     self.accept_config_sync(remote_id, &mut send, entries).await
                 }
+                DeviceWire::ContactSyncRequest { entries } => {
+                    self.accept_contact_sync(remote_id, &mut send, entries)
+                        .await
+                }
                 _ => Err(Error::DeviceProtocol("unexpected opening frame".into())),
             };
 
@@ -1344,6 +1431,24 @@ mod tests {
                 10,
                 DeviceWire::Revoked {
                     family_id: [0u8; 32],
+                },
+            ),
+            (
+                11,
+                DeviceWire::ConfigSyncRequest {
+                    entries: Vec::new(),
+                },
+            ),
+            (
+                13,
+                DeviceWire::ContactSyncRequest {
+                    entries: Vec::new(),
+                },
+            ),
+            (
+                14,
+                DeviceWire::ContactSyncResponse {
+                    entries: Vec::new(),
                 },
             ),
         ];

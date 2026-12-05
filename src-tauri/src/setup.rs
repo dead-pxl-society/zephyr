@@ -27,6 +27,7 @@ use crate::{
     state::AppState,
     transfer::handle_provider_progress,
     util,
+    util::local_user::LocalUser,
 };
 
 const STALE_PEER_CLEANUP_INTERVAL: std::time::Duration =
@@ -82,8 +83,19 @@ pub(crate) async fn setup_node(handle: &tauri::AppHandle, user: User) -> Result<
         share: share_tx,
         device: device_tx,
     };
-    let node = Node::setup(db.clone(), local_data_dir, secret_key, &user, senders).await?;
+    let local_user = LocalUser::new(user.clone());
+    state.set_local_user(local_user.clone());
+
+    let node = Node::setup(
+        db.clone(),
+        local_data_dir,
+        secret_key,
+        local_user.clone(),
+        senders,
+    )
+    .await?;
     let endpoint_id = node.router.endpoint().id();
+    let blob_paths = node.blob_paths.clone();
 
     let family_runtime = FamilyRuntime::new(
         handle.clone(),
@@ -92,7 +104,7 @@ pub(crate) async fn setup_node(handle: &tauri::AppHandle, user: User) -> Result<
         node.router.endpoint().clone(),
         node.device.clone(),
         node.memory_lookup.clone(),
-        user.name.clone(),
+        local_user,
         node.clip.clone(),
     );
     state.set_family_runtime(family_runtime.clone());
@@ -104,7 +116,7 @@ pub(crate) async fn setup_node(handle: &tauri::AppHandle, user: User) -> Result<
     let identity_app = app.clone();
     let share_app = app.clone();
     let device_app = app.clone();
-    tauri::async_runtime::spawn(handle_provider_progress(app, progress_rx));
+    tauri::async_runtime::spawn(handle_provider_progress(app, progress_rx, blob_paths));
     tauri::async_runtime::spawn(handle_identity_protocol(identity_app, identity_rx));
     tauri::async_runtime::spawn(handle_share_messages(share_app, share_rx));
     tauri::async_runtime::spawn(handle_device_messages(device_app, device_rx));

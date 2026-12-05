@@ -21,6 +21,7 @@ import {
 	usePeerStore,
 } from "@/lib/store/peers";
 import { queryClient } from "@/lib/store/react-query";
+import { peerDisplayName } from "@/lib/utils/peer";
 import type { EphemeralPeer, Peer } from "@/type";
 import { useOnboarding } from "../use-onboarding";
 
@@ -145,7 +146,7 @@ export const ContactsStep = () => {
 			)
 			.map((peer) => ({
 				endpointId: peer.endpointId,
-				name: peer.peer?.name,
+				name: peerDisplayName(peer.peer),
 				platform: peer.peer?.platform,
 				actionLabel: t("peers:action_add_contact"),
 				actionDisabled: pending.includes(peer.endpointId),
@@ -261,7 +262,7 @@ export const ContactsStep = () => {
 								label={t("peers:contacts")}
 								devices={contacts.map((contact) => ({
 									endpointId: contact.endpointId,
-									name: contact.name,
+									name: peerDisplayName(contact),
 									platform: contact.platform,
 									actionLabel: t("peers:action_remove"),
 									actionDisabled: pending.includes(contact.endpointId),

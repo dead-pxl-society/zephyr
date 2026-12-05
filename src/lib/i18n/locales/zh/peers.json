@@ -33,6 +33,7 @@
 	"action_add_contact": "添加联系人",
 	"action_add_device": "添加设备",
 	"action_remove": "移除",
+	"action_reset_name": "使用对方的名称",
 	"action_add_manually": "手动添加",
 	"action_add_as_contact": "添加到联系人",
 	"adding_contact": "正在添加到联系人",

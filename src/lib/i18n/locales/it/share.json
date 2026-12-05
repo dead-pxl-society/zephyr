@@ -36,10 +36,23 @@
 	"drop_files_title": "Lasciali andare",
 	"drop_files_description": "Trascina qui i tuoi file per iniziare a condividere",
 
+	"dropped_files_title": "Aggiungere a questo trasferimento?",
+	"dropped_files_description": "Solo le persone a cui invii da ora in poi riceveranno i nuovi file.",
+	"add_to_transfer": "Aggiungi",
+	"start_new_transfer": "Nuovo trasferimento",
+	"action_remove": "Rimuovi",
+	"remove_all_blocked": "Attendi la fine dell'invio per rimuovere tutti i file.",
+	"remove_all_title": "Rimuovere tutti i file?",
+	"remove_all_description": "Questo trasferimento terminerà e la finestra di condivisione si chiuderà.",
+	"remove_all_confirm": "Rimuovi tutto",
+	"updated_parcel": "Pacco aggiornato",
+
 	"importing_title": "Stiamo preparando i tuoi file",
 	"importing_description_one": "Preparazione di {{count}} file",
 	"importing_description_many": "Preparazione di {{count}} file",
 	"importing_description_other": "Preparazione di {{count}} file",
+	"importing_new_files_title": "Importazione dei nuovi file",
+	"status_importing": "Importazione di",
 
 	"file_preview_alt": "Anteprima del file corrente",
 
@@ -56,5 +69,8 @@
 	"shortcut_reject_description": "Rifiuta l'ultima richiesta di condivisione in arrivo senza aprire l'app",
 
 	"import_failed_title": "Impossibile preparare i tuoi file",
-	"import_failed_description": "Premi Esc per riprovare"
+	"import_failed_description": "Premi Esc per riprovare",
+
+	"empty_select_title": "Ancora niente da condividere",
+	"empty_select_description": "Fai clic su {{action}} per scegliere i file dal tuo dispositivo."
 }

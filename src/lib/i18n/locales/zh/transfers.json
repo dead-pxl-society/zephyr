@@ -27,5 +27,14 @@
 	"files_dialog_title": "传输的文件",
 	"files_dialog_description_other": "{{count}} 个文件 · {{date}}",
 
-	"storage_transfers_description": "这是你发送和接收过的所有文件的记录。使用此选项可清空全部传输历史。"
+	"storage_transfers_description": "这是你发送和接收过的所有文件的记录。使用此选项可清空全部传输历史。",
+
+	"path_direct": "直连",
+	"path_relay": "中继",
+	"path_custom": "自定义",
+	"path_mixed": "混合",
+	"path_direct_hint": "在设备之间直接发送。",
+	"path_relay_hint": "通过中继发送，仍然加密。",
+	"path_custom_hint": "通过其他连接方式发送。",
+	"path_mixed_hint": "路径已变更：{{paths}}"
 }

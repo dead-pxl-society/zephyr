@@ -20,6 +20,7 @@ import { humanReadableSize } from "@/lib/utils";
 interface ParcelTableActions {
 	onShare: (parcel: Parcel) => void;
 	onDisplayFiles: (parcel: Parcel) => void;
+	onOpenInShareWindow: (parcel: Parcel) => void;
 	onDeleteParcel: (id: number) => void;
 }
 
@@ -144,6 +145,16 @@ export const createColumns = (
 									className="h-4 w-4 text-foreground"
 								/>
 								{t("action_view_files", { ns: "parcels" })}
+							</DropdownMenuItem>
+							<DropdownMenuItem
+								className="hover:bg-black/10! dark:hover:bg-white/10!"
+								onClick={() => actions.onOpenInShareWindow(parcel)}
+							>
+								<HeroIcon
+									name="arrow-top-right-on-square"
+									className="h-4 w-4 text-foreground"
+								/>
+								{t("action_open_in_share_window", { ns: "parcels" })}
 							</DropdownMenuItem>
 							<DropdownMenuSeparator />
 							<DropdownMenuItem

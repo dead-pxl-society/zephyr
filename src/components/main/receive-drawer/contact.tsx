@@ -2,13 +2,14 @@ import { invoke } from "@tauri-apps/api/core";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Drawer } from "vaul";
 import { DicebearAvatar } from "@/components/dicebear-avatar";
 import { HeroIcon } from "@/components/hero-icon";
 import { LucideIcon } from "@/components/lucide-icon";
 import { Button } from "@/components/ui/button";
-import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
 import { errorMessage } from "@/lib/errors";
+import { peerDisplayName } from "@/lib/utils/peer";
 import type { Peer } from "@/type";
 
 type ContactSectionProps = {
@@ -70,61 +71,64 @@ export const ContactSection = ({
 	}, [ticket]);
 
 	return (
-		<div className="flex h-full w-full flex-col items-center justify-center gap-y-4">
-			<div className="relative">
-				<DicebearAvatar
-					seed={endpointId || "sumcontactendpointid"}
-					className="h-16 w-16"
-				/>
-				<div className="absolute -right-1 -bottom-1 flex h-6 w-6 items-center justify-center rounded-full bg-background-popup">
-					<AnimatePresence initial={false} mode="popLayout">
-						<motion.div
-							key={`indicator-${state}`}
-							initial={{
-								opacity: 0,
-								transform: "scale(0.5)",
-								filter: "blur(2px)",
-							}}
-							animate={{
-								opacity: 1,
-								transform: "scale(1)",
-								filter: "blur(0px)",
-							}}
-							exit={{
-								opacity: 0,
-								transform: "scale(0.5)",
-								filter: "blur(2px)",
-							}}
-							transition={{ duration: 0.1 }}
-						>
-							{renderIndicator()}
-						</motion.div>
-					</AnimatePresence>
-				</div>
-			</div>
+		<div className="mt-4 space-y-6">
 			<AnimatePresence initial={false} mode="popLayout">
 				<motion.div
 					key={`content-${state}`}
-					className="flex flex-col items-center space-y-1"
-					initial={{ opacity: 0 }}
-					animate={{ opacity: 1 }}
-					exit={{ opacity: 0 }}
+					className="space-y-1 pr-10"
+					initial={{ opacity: 0, filter: "blur(4px)" }}
+					animate={{ opacity: 1, filter: "blur(0px)" }}
+					exit={{ opacity: 0, filter: "blur(4px)" }}
 				>
-					<DialogTitle className="line-clamp-1 text-center">
+					<Drawer.Title className="mb-0 font-bold text-xl">
 						{t(copy[state].title)}
-					</DialogTitle>
-					<DialogDescription className="line-clamp-2 w-3/4 text-center">
+					</Drawer.Title>
+					<Drawer.Description className="text-muted text-sm">
 						{state === "error" && failureReason
 							? failureReason
 							: t(copy[state].description, {
-									contact: contact?.name || contact?.endpointId || "",
+									contact:
+										peerDisplayName(contact) || contact?.endpointId || "",
 								})}
-					</DialogDescription>
+					</Drawer.Description>
 				</motion.div>
 			</AnimatePresence>
+			<div className="flex justify-center">
+				<div className="relative">
+					<DicebearAvatar
+						seed={endpointId || "sumcontactendpointid"}
+						className="h-16 w-16"
+					/>
+					<div className="absolute -right-1 -bottom-1 flex h-6 w-6 items-center justify-center rounded-full bg-background-popup">
+						<AnimatePresence initial={false} mode="popLayout">
+							<motion.div
+								key={`indicator-${state}`}
+								initial={{
+									opacity: 0,
+									transform: "scale(0.5)",
+									filter: "blur(2px)",
+								}}
+								animate={{
+									opacity: 1,
+									transform: "scale(1)",
+									filter: "blur(0px)",
+								}}
+								exit={{
+									opacity: 0,
+									transform: "scale(0.5)",
+									filter: "blur(2px)",
+								}}
+								transition={{ duration: 0.1 }}
+							>
+								{renderIndicator()}
+							</motion.div>
+						</AnimatePresence>
+					</div>
+				</div>
+			</div>
 			<Button
 				onClick={onDone}
-				className="h-7 flex-grow-0 self-center rounded-full py-0 active:scale-[0.96]"
+				className="w-full rounded-full bg-background hover:bg-background/60 active:scale-[0.97]"
 				variant="secondary"
 			>
 				{t("common:done")}

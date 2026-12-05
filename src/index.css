@@ -598,6 +598,40 @@ pre:not(.not-shiki) {
    add light — on a light surface a dark glyph has none to add, so pick the ink
    variant there and the glow variant wherever the surface is dark. */
 :root {
+	--path-direct-fg: oklch(0.55 0.17 245);
+	--path-direct-bg: oklch(0.7 0.17 245 / 0.15);
+	--path-custom-fg: oklch(0.55 0.17 300);
+	--path-custom-bg: oklch(0.7 0.17 300 / 0.15);
+	--path-relay-fg: oklch(0.55 0.17 350);
+	--path-relay-bg: oklch(0.7 0.17 350 / 0.15);
+	--path-mixed-fg: color-mix(in oklab, var(--foreground) 60%, transparent);
+	--path-mixed-bg: oklch(0 0 0 / 0.05);
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		--path-direct-fg: oklch(0.78 0.15 245);
+		--path-direct-bg: oklch(0.7 0.17 245 / 0.18);
+		--path-custom-fg: oklch(0.78 0.15 300);
+		--path-custom-bg: oklch(0.7 0.17 300 / 0.18);
+		--path-relay-fg: oklch(0.78 0.15 350);
+		--path-relay-bg: oklch(0.7 0.17 350 / 0.18);
+		--path-mixed-bg: oklch(1 0 0 / 0.1);
+	}
+}
+
+.dark {
+	--path-direct-fg: oklch(0.78 0.15 245);
+	--path-direct-bg: oklch(0.7 0.17 245 / 0.18);
+	--path-custom-fg: oklch(0.78 0.15 300);
+	--path-custom-bg: oklch(0.7 0.17 300 / 0.18);
+	--path-relay-fg: oklch(0.78 0.15 350);
+	--path-relay-bg: oklch(0.7 0.17 350 / 0.18);
+	--path-mixed-fg: color-mix(in oklab, var(--foreground) 60%, transparent);
+	--path-mixed-bg: oklch(1 0 0 / 0.1);
+}
+
+:root {
 	--phosphor: url(#phosphor-ink);
 }
 
@@ -732,5 +766,93 @@ pre:not(.not-shiki) {
 
 	.dialog-mist[data-state="closed"] {
 		animation: mist-fade 150ms ease-out reverse forwards;
+	}
+}
+
+/* Gradients = final color | band | transparent; each side as wide as the text. */
+.color-reveal {
+	--color-reveal-band: 3.5em;
+	--color-reveal-duration: 1000ms;
+	--color-reveal-delay: 0ms;
+	--color-reveal-blur: 0.08em;
+
+	position: relative;
+	display: inline-block;
+}
+
+.color-reveal-crisp,
+.color-reveal-glow {
+	background-size: calc(200% + var(--color-reveal-band)) 100%;
+	background-position: 100% 0;
+	background-repeat: no-repeat;
+	-webkit-background-clip: text;
+	background-clip: text;
+	-webkit-text-fill-color: transparent;
+	animation: color-reveal var(--color-reveal-duration)
+		cubic-bezier(0.22, 1, 0.36, 1);
+	animation-delay: var(--color-reveal-delay);
+	animation-fill-mode: both;
+}
+
+/* Fades in under the band's tail, where the glow fades out. */
+.color-reveal-crisp {
+	background-image: linear-gradient(
+		90deg,
+		currentColor calc(50% - var(--color-reveal-band) * 0.43),
+		transparent calc(50% - var(--color-reveal-band) * 0.3)
+	);
+}
+
+.color-reveal-glow {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	user-select: none;
+	filter: blur(var(--color-reveal-blur));
+	background-image: linear-gradient(
+		in oklab 90deg,
+		transparent calc(50% - var(--color-reveal-band) * 0.5),
+		oklch(0.6 0.19 305 / 0.5) calc(50% - var(--color-reveal-band) * 0.43),
+		oklch(0.6 0.19 305) calc(50% - var(--color-reveal-band) * 0.363),
+		oklch(0.63 0.21 335) calc(50% - var(--color-reveal-band) * 0.3),
+		oklch(0.64 0.22 10) calc(50% - var(--color-reveal-band) * 0.232),
+		oklch(0.65 0.23 32) calc(50% - var(--color-reveal-band) * 0.144),
+		oklch(0.74 0.19 50) calc(50% - var(--color-reveal-band) * 0.051),
+		oklch(0.83 0.17 75) calc(50% + var(--color-reveal-band) * 0.012),
+		oklch(0.88 0.12 85) calc(50% + var(--color-reveal-band) * 0.08),
+		oklch(0.96 0.03 90 / 0.8) calc(50% + var(--color-reveal-band) * 0.149),
+		oklch(0.8 0.11 250) calc(50% + var(--color-reveal-band) * 0.232),
+		oklch(0.64 0.2 252) calc(50% + var(--color-reveal-band) * 0.324),
+		oklch(0.64 0.2 252 / 0.35) calc(50% + var(--color-reveal-band) * 0.432),
+		transparent calc(50% + var(--color-reveal-band) * 0.5)
+	);
+}
+
+@keyframes color-reveal {
+	from {
+		background-position: 100% 0;
+	}
+	to {
+		background-position: 0% 0;
+	}
+}
+
+@keyframes color-reveal-fade {
+	from {
+		opacity: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.color-reveal-crisp {
+		background-image: none;
+		-webkit-text-fill-color: currentColor;
+		animation: color-reveal-fade 250ms ease;
+		animation-delay: var(--color-reveal-delay);
+		animation-fill-mode: both;
+	}
+
+	.color-reveal-glow {
+		display: none;
 	}
 }

@@ -23,6 +23,7 @@ import {
 	MonitorSmartphone,
 	Package,
 	Package2,
+	PencilOff,
 	ShieldCheck,
 	ShieldOff,
 	SquareX,
@@ -55,6 +56,7 @@ export type LucideIconName =
 	| "monitor-smartphone"
 	| "package"
 	| "package2"
+	| "pencil-off"
 	| "shield-check"
 	| "shield-off"
 	| "square-x"
@@ -119,6 +121,8 @@ export const LucideIcon = ({ name, ...props }: LucideIconProps) => {
 				return <ShieldCheck {...props} />;
 			case "shield-off":
 				return <ShieldOff {...props} />;
+			case "pencil-off":
+				return <PencilOff {...props} />;
 			case "square-x":
 				return <SquareX {...props} />;
 			case "user-round-check":

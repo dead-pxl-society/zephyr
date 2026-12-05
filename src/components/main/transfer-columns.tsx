@@ -2,6 +2,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import dayjs from "dayjs";
 import type { TFunction } from "i18next";
 import { HeroIcon, type HeroIconName } from "@/components/hero-icon";
+import { NetworkPathBadge } from "@/components/main/network-path-badge";
 import { Button } from "@/components/ui/button";
 import {
 	DropdownMenu,
@@ -76,6 +77,15 @@ export const createColumns = (
 				</Button>
 			);
 		},
+	},
+	{
+		accessorKey: "networkPaths",
+		header: () => <div className="text-right">{t("network_column")}</div>,
+		cell: ({ row }) => (
+			<div className="text-right">
+				<NetworkPathBadge kinds={row.original.networkPaths} />
+			</div>
+		),
 	},
 	{
 		accessorKey: "createdAt",

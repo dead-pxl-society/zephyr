@@ -20,6 +20,7 @@ import {
 	useOutboundTransfer,
 	useTransferProgress,
 } from "@/lib/store/transfers";
+import { peerDisplayName } from "@/lib/utils/peer";
 import type { EphemeralPeer, PeerStatus } from "@/type";
 import { DicebearAvatar } from "../dicebear-avatar";
 import { HeroIcon } from "../hero-icon";
@@ -77,7 +78,8 @@ export const PeerCard = ({
 	}, [status]);
 
 	const peerName = useMemo(() => {
-		if (ephemeral.peer?.name) return ephemeral.peer.name;
+		const name = peerDisplayName(ephemeral.peer);
+		if (name) return name;
 		const lastFour = ephemeral.endpointId.slice(-4);
 
 		return t("peer_default_name", { id: lastFour });

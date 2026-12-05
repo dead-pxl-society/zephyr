@@ -1,8 +1,9 @@
-import { motion, type Variants } from "motion/react";
-import { useMemo } from "react";
+import { AnimatePresence, motion, type Variants } from "motion/react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMiddleEllipsis } from "@/lib/hooks/use-middle-ellipsis";
 import type { Parcel } from "@/lib/store/parcels";
+import { useHasActiveOutbound } from "@/lib/store/transfers";
 import { cn } from "@/lib/utils";
 import { mimeFromPath, mimeToFileIcon } from "@/lib/utils/file-icon";
 import { basename } from "@/lib/utils/path";
@@ -13,12 +14,18 @@ import { dialogSurface } from "./contact-search";
 
 type ParcelManagerProps = {
 	parcel?: Parcel | null;
+	removing?: boolean;
 	onBack?: () => void;
+	onRemoveFiles?: (paths: string[]) => void;
 };
 
 type FileItemProps = {
 	path: string;
 	mime?: string;
+	selectable: boolean;
+	selecting: boolean;
+	selected: boolean;
+	onToggle: (path: string) => void;
 };
 
 const easeOutQuart = [0.25, 1, 0.5, 1] as const;
@@ -49,9 +56,29 @@ const item: Variants = {
 		filter: "blur(0px)",
 		transition: { duration: 0.2, ease: easeOutQuart },
 	},
+	exit: {
+		opacity: 0,
+		transform: "scale(0.95)",
+		filter: "blur(4px)",
+		transition: { duration: 0.15, ease: easeOutQuart },
+	},
 };
 
-const FileItem = ({ path, mime }: FileItemProps) => {
+const actionsHidden = {
+	opacity: 0,
+	transform: "scale(0.95)",
+	filter: "blur(2px)",
+};
+const actionsShown = { opacity: 1, transform: "scale(1)", filter: "blur(0px)" };
+
+const FileItem = ({
+	path,
+	mime,
+	selectable,
+	selecting,
+	selected,
+	onToggle,
+}: FileItemProps) => {
 	const resolvedMime = mime || mimeFromPath(path);
 	const iconName = mimeToFileIcon(resolvedMime);
 	const label = basename(path);
@@ -62,24 +89,68 @@ const FileItem = ({ path, mime }: FileItemProps) => {
 		font: "400 14px Geist, ui-sans-serif, system-ui, sans-serif",
 	});
 
+	const icon = (
+		<span className="relative h-4 w-4 shrink-0">
+			<LucideIcon
+				className={cn(
+					"h-4 w-4 opacity-80 transition-[opacity,transform] duration-200 [transition-timing-function:var(--ease-out-quart)]",
+					selectable &&
+						"group-hover:scale-85 group-hover:opacity-0 group-data-selecting:scale-85 group-data-selecting:opacity-0",
+				)}
+				name={iconName}
+			/>
+			{selectable && (
+				<span
+					className={cn(
+						"absolute inset-0 flex scale-85 items-center justify-center rounded-[5px] border opacity-0 transition-[opacity,transform,background-color,border-color] duration-200 [transition-timing-function:var(--ease-out-quart)] group-hover:scale-100 group-hover:opacity-100 group-data-selecting:scale-100 group-data-selecting:opacity-100",
+						selected
+							? "border-zephyr bg-zephyr text-white"
+							: "border-foreground/40",
+					)}
+				>
+					{selected && (
+						<HeroIcon name="check" iconStyle="micro" className="h-3 w-3" />
+					)}
+				</span>
+			)}
+		</span>
+	);
+
 	return (
-		<motion.li
-			variants={item}
-			className="flex w-full flex-row items-center gap-2 text-start"
-		>
-			<span className="relative h-4 w-4 shrink-0">
-				<LucideIcon
-					className="h-4 w-4 opacity-80 transition-[opacity,transform] duration-[200ms] [transition-timing-function:var(--ease-out-quart)] group-hover:scale-85 group-hover:opacity-0"
-					name={iconName}
-				/>
-			</span>
-			<span className="line-clamp-1">{displayText}</span>
+		<motion.li variants={item} layout="position" exit="exit">
+			{selectable ? (
+				<label
+					data-selecting={selecting || undefined}
+					className="group -mx-2 flex w-[calc(100%+1rem)] cursor-pointer flex-row items-center gap-2 rounded-lg px-2 py-1 text-start transition-colors hover:bg-foreground/5 has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
+				>
+					<input
+						type="checkbox"
+						className="sr-only"
+						checked={selected}
+						onChange={() => onToggle(path)}
+					/>
+					{icon}
+					<span className="line-clamp-1">{displayText}</span>
+				</label>
+			) : (
+				<div className="flex w-full flex-row items-center gap-2 text-start">
+					{icon}
+					<span className="line-clamp-1">{displayText}</span>
+				</div>
+			)}
 		</motion.li>
 	);
 };
 
-export const ParcelManager = ({ parcel, onBack }: ParcelManagerProps) => {
+export const ParcelManager = ({
+	parcel,
+	removing = false,
+	onBack,
+	onRemoveFiles,
+}: ParcelManagerProps) => {
 	const { t } = useTranslation();
+	const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+	const sending = useHasActiveOutbound(parcel?.id);
 
 	const files = useMemo(() => {
 		return (
@@ -90,6 +161,27 @@ export const ParcelManager = ({ parcel, onBack }: ParcelManagerProps) => {
 			}) || []
 		);
 	}, [parcel?.files]);
+
+	const selectedPaths = files
+		.filter((file) => selected.has(file.path))
+		.map((file) => file.path);
+	const selectable = onRemoveFiles !== undefined;
+	const selecting = selectedPaths.length > 0;
+	// Removing every file deletes the transfer, which must not happen mid-send.
+	const blocked = sending && selectedPaths.length === files.length;
+
+	const toggle = (path: string) => {
+		setSelected((current) => {
+			const next = new Set(current);
+			if (!next.delete(path)) next.add(path);
+			return next;
+		});
+	};
+
+	const remove = () => {
+		onRemoveFiles?.(selectedPaths);
+		setSelected(new Set());
+	};
 
 	return (
 		<motion.div
@@ -116,15 +208,60 @@ export const ParcelManager = ({ parcel, onBack }: ParcelManagerProps) => {
 				<motion.span variants={item} className="text-lg">
 					{t("parcels:parcel_files_title")}
 				</motion.span>
+				<AnimatePresence>
+					{selecting && (
+						<motion.div
+							initial={actionsHidden}
+							animate={actionsShown}
+							exit={actionsHidden}
+							transition={{ duration: 0.2, ease: easeOutQuart }}
+							className="ml-auto flex items-center gap-x-3"
+						>
+							<button
+								type="button"
+								className="text-muted text-sm transition-colors hover:text-foreground"
+								onClick={() => setSelected(new Set())}
+							>
+								{t("common:cancel")}
+							</button>
+							<Button
+								className="h-7 rounded-full bg-red-500 px-3 text-white hover:bg-red-600 active:scale-[0.97]"
+								disabled={blocked || removing}
+								onClick={remove}
+							>
+								{t("share:action_remove")}
+							</Button>
+						</motion.div>
+					)}
+				</AnimatePresence>
 			</div>
-			<motion.ul variants={list} className="space-y-2 pl-2">
-				{files.map((file) => (
-					<FileItem
-						key={file.path}
-						path={file.path}
-						mime={file.mime !== "unknown" ? file.mime : undefined}
-					/>
-				))}
+			<AnimatePresence>
+				{blocked && (
+					<motion.p
+						initial={actionsHidden}
+						animate={actionsShown}
+						exit={actionsHidden}
+						transition={{ duration: 0.2, ease: easeOutQuart }}
+						className="text-right text-muted text-xs"
+					>
+						{t("share:remove_all_blocked")}
+					</motion.p>
+				)}
+			</AnimatePresence>
+			<motion.ul variants={list} className="space-y-1 pl-2">
+				<AnimatePresence mode="popLayout">
+					{files.map((file) => (
+						<FileItem
+							key={file.path}
+							path={file.path}
+							mime={file.mime !== "unknown" ? file.mime : undefined}
+							selectable={selectable}
+							selecting={selecting}
+							selected={selected.has(file.path)}
+							onToggle={toggle}
+						/>
+					))}
+				</AnimatePresence>
 			</motion.ul>
 		</motion.div>
 	);

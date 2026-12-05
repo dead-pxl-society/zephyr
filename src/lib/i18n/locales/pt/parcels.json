@@ -18,9 +18,9 @@
 
 	"action_copy_ticket": "Copiar ticket",
 	"action_view_files": "Ver arquivos",
+	"action_open_in_share_window": "Abrir na janela de compartilhamento",
 
 	"sr_send_parcel": "Enviar pacote",
 
-	"storage_parcels_description": "Os pacotes são limpos automaticamente quando você fecha o app. Use esta opção para excluí-los manualmente.",
-	"recent_parcels": "Pacotes recentes"
+	"storage_parcels_description": "Os pacotes são limpos automaticamente quando você fecha o app. Use esta opção para excluí-los manualmente."
 }

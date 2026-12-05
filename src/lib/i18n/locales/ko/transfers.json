@@ -27,5 +27,14 @@
 	"files_dialog_title": "전송한 파일",
 	"files_dialog_description_other": "파일 {{count}}개 · {{date}}",
 
-	"storage_transfers_description": "보내고 받은 모든 파일의 기록입니다. 이 옵션으로 전송 기록을 전부 지울 수 있습니다."
+	"storage_transfers_description": "보내고 받은 모든 파일의 기록입니다. 이 옵션으로 전송 기록을 전부 지울 수 있습니다.",
+
+	"path_direct": "직접",
+	"path_relay": "릴레이",
+	"path_custom": "사용자 지정",
+	"path_mixed": "혼합",
+	"path_direct_hint": "기기 간에 직접 전송했습니다.",
+	"path_relay_hint": "릴레이를 통해 전송했습니다. 계속 암호화됩니다.",
+	"path_custom_hint": "다른 연결 방식으로 전송했습니다.",
+	"path_mixed_hint": "경로 변경: {{paths}}"
 }

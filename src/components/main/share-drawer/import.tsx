@@ -28,7 +28,7 @@ export const ImportSection = ({
 	}, [importProgress]);
 
 	return (
-		<div className="flex h-full w-full flex-col items-center gap-y-4 pt-[16vh] pb-[16vh]">
+		<div className="flex w-full flex-col items-center gap-y-4 pt-6 pb-4">
 			<div
 				className="flex h-full w-full items-center justify-center bg-[#67ABED]"
 				style={{ height: 64, width: 64, borderRadius: 32 }}

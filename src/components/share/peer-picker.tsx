@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { useFamilyDevices } from "@/lib/store/family";
 import { useNearbyPeers } from "@/lib/store/peers";
 import { cn } from "@/lib/utils";
+import { peerDisplayName } from "@/lib/utils/peer";
 import type { EphemeralPeer, Peer, PeerInfo } from "@/type";
 import { HeroIcon } from "../hero-icon";
 import { DataTable } from "../main/table";
@@ -123,7 +124,7 @@ export const PeerPicker = ({
 										parcelId={parcelId}
 										onClick={handlePeerSelect({
 											endpointId: peer.endpointId,
-											name: peer.peer?.name,
+											name: peerDisplayName(peer.peer),
 										})}
 										onCancel={handleCancel(peer.endpointId)}
 									/>

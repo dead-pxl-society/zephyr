@@ -89,11 +89,23 @@ pub enum Error {
     #[error("Config payload could not be sealed or opened")]
     ConfigCrypto,
 
+    #[error("Contacts payload could not be sealed or opened")]
+    ContactsCrypto,
+
     #[error("Device protocol violation: {0}")]
     DeviceProtocol(String),
 
     #[error("The share request is no longer pending")]
     ShareRequestExpired,
+
+    #[error("The parcel is no longer available")]
+    ParcelNotFound,
+
+    #[error("The parcel changed during the update")]
+    ParcelChanged,
+
+    #[error("A parcel must contain at least one file")]
+    EmptyParcel,
 
     #[error("The stored identity key is unreadable")]
     InvalidIdentityKey,
@@ -247,6 +259,9 @@ impl Error {
             Error::CannotKickSelf => "cannot_kick_self",
             Error::NoMemberReachable => "no_member_reachable",
             Error::ShareRequestExpired => "share_request_expired",
+            Error::ParcelNotFound => "parcel_not_found",
+            Error::ParcelChanged => "parcel_changed",
+            Error::EmptyParcel => "empty_parcel",
             Error::TicketParse(_) => "invalid_ticket",
             Error::Io(_) => "io",
             Error::Timeout(_)

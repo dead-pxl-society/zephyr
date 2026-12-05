@@ -16,6 +16,9 @@
 	"clipboard_max_size": "Taille maximale",
 	"clipboard_max_size_description": "Les copies plus volumineuses ne sont pas synchronisées.",
 	"clipboard_max_size_warning": "Une limite élevée ralentit chaque copie et consomme de la mémoire sur l'appareil émetteur. Le partage convient mieux aux gros fichiers.",
+	"contacts_section": "Contacts",
+	"contacts_sync": "Synchronisation des contacts",
+	"contacts_sync_description": "Gardez les mêmes contacts, contacts de confiance et personnes bloquées sur tous vos appareils.",
 	"startup_section": "Démarrage",
 	"launch_at_login": "Ouvrir à la connexion",
 	"launch_at_login_description": "Lance Zephyr en arrière-plan à l’ouverture de session, pour que vos appareils et contacts puissent vous joindre tout de suite."

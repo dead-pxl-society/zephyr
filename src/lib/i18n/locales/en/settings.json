@@ -16,6 +16,9 @@
 	"clipboard_max_size": "Maximum Size",
 	"clipboard_max_size_description": "Copies larger than this are not synced.",
 	"clipboard_max_size_warning": "Large limits slow down every copy and use memory on the sending device. The share flow is a better fit for big files.",
+	"contacts_section": "Contacts",
+	"contacts_sync": "Contact Sync",
+	"contacts_sync_description": "Keep contacts, trusted contacts and blocked people the same on all your devices.",
 	"startup_section": "Startup",
 	"launch_at_login": "Launch at Login",
 	"launch_at_login_description": "Open Zephyr in the background when you sign in, so devices and contacts can reach you right away."

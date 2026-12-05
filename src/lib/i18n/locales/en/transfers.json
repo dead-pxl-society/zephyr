@@ -31,5 +31,14 @@
 	"files_dialog_description_one": "{{count}} file · {{date}}",
 	"files_dialog_description_other": "{{count}} files · {{date}}",
 
-	"storage_transfers_description": "A log of all files you've sent and received. Clear the entire transfer history with this option."
+	"storage_transfers_description": "A log of all files you've sent and received. Clear the entire transfer history with this option.",
+
+	"path_direct": "Direct",
+	"path_relay": "Relay",
+	"path_custom": "Custom",
+	"path_mixed": "Mixed",
+	"path_direct_hint": "Sent straight between devices.",
+	"path_relay_hint": "Sent through a relay. Still encrypted.",
+	"path_custom_hint": "Sent over another connection type.",
+	"path_mixed_hint": "Route changed: {{paths}}"
 }

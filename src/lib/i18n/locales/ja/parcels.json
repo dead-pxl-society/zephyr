@@ -14,9 +14,9 @@
 
 	"action_copy_ticket": "チケットをコピー",
 	"action_view_files": "ファイルを表示",
+	"action_open_in_share_window": "共有ウィンドウで開く",
 
 	"sr_send_parcel": "パーセルを送信",
 
-	"storage_parcels_description": "パーセルはアプリを閉じると自動的に整理されます。手動で削除するにはこちらを使ってください。",
-	"recent_parcels": "最近のパーセル"
+	"storage_parcels_description": "パーセルはアプリを閉じると自動的に整理されます。手動で削除するにはこちらを使ってください。"
 }

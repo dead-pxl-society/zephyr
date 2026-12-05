@@ -264,6 +264,13 @@ listen<ImportErrorEvent>("import_error", (event) => {
 	deleteParcel(parcelId);
 });
 
+listen<ImportErrorEvent>("parcel_update_error", (event) => {
+	const { parcelId } = event.payload;
+
+	clearFileProgress(parcelId);
+	useParcelStore.getState().deleteImportProgress(parcelId);
+});
+
 listen("sys_menu:deleted_parcels", () => {
 	const { deleteAllParcels } = useParcelStore.getState();
 	deleteAllParcels();

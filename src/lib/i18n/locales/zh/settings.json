@@ -16,6 +16,9 @@
 	"clipboard_max_size": "大小上限",
 	"clipboard_max_size_description": "超过此大小的内容不会同步。",
 	"clipboard_max_size_warning": "上限设得太大，会拖慢每一次复制，也会占用发送设备的内存。大文件更适合用分享功能。",
+	"contacts_section": "联系人",
+	"contacts_sync": "联系人同步",
+	"contacts_sync_description": "让所有设备上的联系人、受信任联系人和已屏蔽的人保持一致。",
 	"startup_section": "启动",
 	"launch_at_login": "登录时打开",
 	"launch_at_login_description": "登录时在后台启动 Zephyr，让你的设备和联系人可以立即找到你。"

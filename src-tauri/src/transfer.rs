@@ -15,6 +15,7 @@ use crate::{
         export::{
             ExportEvent, ExportEventType, GetEventType, GetProgressEvent, PerConnectionProgress,
         },
+        path::ConnectionPaths,
         proto::share::PeerInfo,
     },
     notifications::set_transfer_progress,
@@ -28,6 +29,7 @@ async fn per_request_progress(
     connections: Arc<std::sync::Mutex<BTreeMap<u64, PerConnectionProgress>>>,
     mut rx: irpc::channel::mpsc::Receiver<RequestUpdate>,
     report: bool,
+    paths: ConnectionPaths,
 ) {
     let endpoint_id = if let Some(connection) = connections.lock().unwrap().get_mut(&connection_id)
     {
@@ -39,10 +41,12 @@ async fn per_request_progress(
     };
 
     let mut throttle = ProgressThrottle::new(PROGRESS_INTERVAL);
+    let mut path_mark = None;
 
     while let Ok(Some(msg)) = rx.recv().await {
         match msg {
             RequestUpdate::Started(msg) => {
+                path_mark = paths.mark(connection_id);
                 let event = SendProgressEvent {
                     event_type: SendEventType::Started,
                     connection_id,
@@ -50,6 +54,8 @@ async fn per_request_progress(
                     endpoint_id: endpoint_id.clone(),
                     size: Some(msg.size),
                     progress: None,
+                    network_path: paths.current(connection_id),
+                    network_paths: None,
                 };
                 if report {
                     let _ = app.emit("send_progress", &event);
@@ -66,6 +72,8 @@ async fn per_request_progress(
                     endpoint_id: endpoint_id.clone(),
                     size: None,
                     progress: Some(msg.end_offset),
+                    network_path: paths.current(connection_id),
+                    network_paths: None,
                 };
                 if report {
                     let _ = app.emit("send_progress", &event);
@@ -79,6 +87,8 @@ async fn per_request_progress(
                     endpoint_id: endpoint_id.clone(),
                     size: None,
                     progress: None,
+                    network_path: paths.current(connection_id),
+                    network_paths: path_mark.and_then(|mark| paths.used_since(connection_id, mark)),
                 };
                 if report {
                     let _ = app.emit("send_progress", &event);
@@ -98,6 +108,8 @@ async fn per_request_progress(
                     endpoint_id: endpoint_id.clone(),
                     size: None,
                     progress: None,
+                    network_path: None,
+                    network_paths: None,
                 };
                 if report {
                     let _ = app.emit("send_progress", &event);
@@ -122,6 +134,7 @@ async fn per_request_progress(
 pub(crate) async fn handle_provider_progress(
     app: tauri::AppHandle,
     mut recv: mpsc::Receiver<ProviderMessage>,
+    paths: ConnectionPaths,
 ) -> Result<()> {
     let connections = Arc::new(std::sync::Mutex::new(
         BTreeMap::<u64, PerConnectionProgress>::new(),
@@ -175,7 +188,7 @@ pub(crate) async fn handle_provider_progress(
 
                         let is_size_probe = msg.request.ranges == ChunkRangesSeq::verified_child_sizes();
 
-                        tasks.push(per_request_progress(app, connection_id, request_id, connections, msg.rx, !is_size_probe));
+                        tasks.push(per_request_progress(app, connection_id, request_id, connections, msg.rx, !is_size_probe, paths.clone()));
                     }
                     _ => {}
                 }
@@ -213,7 +226,7 @@ pub(crate) async fn handle_get_progress(
         if msg.event_type == GetEventType::Started {
             total_size = msg.total_size;
             if chime_on_start {
-                let _ = app.emit("sound:play", "chime");
+                let _ = app.emit("sound:play", "loading");
             }
         }
 

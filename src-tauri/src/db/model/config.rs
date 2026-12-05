@@ -18,6 +18,7 @@ use crate::{
 pub const KEY_CLIPBOARD_SYNC: &str = "clipboard.sync";
 pub const KEY_CLIPBOARD_FILES: &str = "clipboard.files";
 pub const KEY_CLIPBOARD_MAX_BYTES: &str = "clipboard.maxBytes";
+pub const KEY_CONTACTS_SYNC: &str = "contacts.sync";
 
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
 pub enum ConfigValue {
@@ -83,6 +84,7 @@ pub struct ConfigView {
     pub clipboard_sync: bool,
     pub clipboard_files: bool,
     pub clipboard_max_bytes: u64,
+    pub contacts_sync: bool,
 }
 
 impl ConfigState {
@@ -108,11 +110,18 @@ impl ConfigState {
             .unwrap_or(DEFAULT_CLIPBOARD_MAX_BYTES)
     }
 
+    pub fn contacts_sync(&self) -> bool {
+        self.get(KEY_CONTACTS_SYNC)
+            .and_then(|v| v.as_bool())
+            .unwrap_or(true)
+    }
+
     pub fn view(&self) -> ConfigView {
         ConfigView {
             clipboard_sync: self.clipboard_sync(),
             clipboard_files: self.clipboard_files(),
             clipboard_max_bytes: self.clipboard_max_bytes(),
+            contacts_sync: self.contacts_sync(),
         }
     }
 

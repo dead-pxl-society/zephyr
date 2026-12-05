@@ -30,8 +30,21 @@
 	"drop_files_title": "松手吧",
 	"drop_files_description": "放下文件即可开始分享",
 
+	"dropped_files_title": "添加到此次传输？",
+	"dropped_files_description": "只有从现在起你发送的对象才会收到新文件。",
+	"add_to_transfer": "添加",
+	"start_new_transfer": "新建传输",
+	"action_remove": "移除",
+	"remove_all_blocked": "请等待发送完成后再移除所有文件。",
+	"remove_all_title": "移除所有文件？",
+	"remove_all_description": "此次传输将结束，共享窗口将关闭。",
+	"remove_all_confirm": "全部移除",
+	"updated_parcel": "已更新包裹",
+
 	"importing_title": "正在准备你的文件",
 	"importing_description_other": "正在准备 {{count}} 个文件",
+	"importing_new_files_title": "正在导入新文件",
+	"status_importing": "正在导入",
 
 	"file_preview_alt": "当前文件预览",
 
@@ -48,5 +61,8 @@
 	"shortcut_reject_description": "不打开应用，直接拒绝最近一次收到的分享请求",
 
 	"import_failed_title": "无法准备你的文件",
-	"import_failed_description": "按 Esc 重试"
+	"import_failed_description": "按 Esc 重试",
+
+	"empty_select_title": "暂无可分享的内容",
+	"empty_select_description": "点击{{action}}，从你的设备中选择文件。"
 }
