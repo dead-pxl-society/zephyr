@@ -10,7 +10,7 @@ use tokio::sync::{mpsc, oneshot};
 use crate::{
     clipboard::ClipboardWrite,
     error::{Error, Result},
-    family::runtime::FamilyRuntime,
+    family::{gossip::ClipboardMark, runtime::FamilyRuntime},
     net::node::Node,
     util::{
         file::SelectionHash, local_user::LocalUser, parcel_cache::ParcelCache,
@@ -36,7 +36,7 @@ pub struct AppState {
     pub device_invites: DeviceInviteMap,
     pub family: OnceLock<Arc<FamilyRuntime>>,
     pub last_selection_hash: std::sync::Mutex<SelectionHash>,
-    pub last_clipboard: std::sync::Mutex<Option<(u128, u64)>>,
+    pub last_clipboard: std::sync::Mutex<Option<ClipboardMark>>,
     pub clipboard_sync: AtomicBool,
     pub clipboard_files: AtomicBool,
     pub clipboard_max_bytes: AtomicU64,
@@ -129,18 +129,18 @@ impl AppState {
         Arc::clone(&self.parcel_cache)
     }
 
-    pub fn set_last_clipboard(&self, entry: Option<(u128, u64)>) {
+    pub fn set_last_clipboard(&self, entry: Option<ClipboardMark>) {
         *self.last_clipboard.lock().unwrap() = entry;
     }
 
-    pub fn last_clipboard(&self) -> Option<(u128, u64)> {
+    pub fn last_clipboard(&self) -> Option<ClipboardMark> {
         *self.last_clipboard.lock().unwrap()
     }
 
     pub fn try_replace_last_clipboard(
         &self,
-        expected: Option<(u128, u64)>,
-        new: Option<(u128, u64)>,
+        expected: Option<ClipboardMark>,
+        new: Option<ClipboardMark>,
     ) -> bool {
         let mut guard = self.last_clipboard.lock().unwrap();
         if *guard != expected {

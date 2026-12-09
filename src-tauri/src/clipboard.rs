@@ -198,15 +198,20 @@ pub fn write_loop(mut rx: mpsc::UnboundedReceiver<ClipboardWrite>) {
 /// and only the newest copy matters.
 pub async fn pump(runtime: Arc<FamilyRuntime>, mut rx: watch::Receiver<Option<ClipboardRead>>) {
     while rx.changed().await.is_ok() {
-        let Some(read) = rx.borrow_and_update().clone() else {
-            continue;
-        };
+        // `changed()` marks the newer copy as seen, so a superseded broadcast must read it
+        // here: going back to the outer wait would skip it until the next copy.
+        loop {
+            let Some(read) = rx.borrow_and_update().clone() else {
+                break;
+            };
 
-        tokio::select! {
-            _ = runtime.broadcast_clipboard(read) => {}
-            _ = rx.changed() => {
-                // Superseded mid-import. Abandon this one; the loop picks up the newer
-                // value on the next iteration.
+            tokio::select! {
+                _ = runtime.broadcast_clipboard(read) => break,
+                superseded = rx.changed() => {
+                    if superseded.is_err() {
+                        return;
+                    }
+                }
             }
         }
     }
