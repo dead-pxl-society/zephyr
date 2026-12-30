@@ -22,6 +22,8 @@
 	"receive_dialog_description": "Введите тикет Zephyr или iroh, чтобы получить",
 	"receiving_transfer_title": "Получение передачи",
 	"receiving_transfer_description": "Ваши файлы загружаются. Это окно можно закрыть, передача продолжится",
+	"receiving_transfer_error_title": "Не удалось выполнить передачу",
+	"receiving_transfer_error_description": "Не удалось получить ваши файлы. Попробуйте еще раз.",
 	"receiving_contact_title": "Получение контакта",
 	"receiving_contact_description": "Подключаемся к узлу, чтобы обменяться контактными данными",
 	"received_contact_title": "Контакт получен",

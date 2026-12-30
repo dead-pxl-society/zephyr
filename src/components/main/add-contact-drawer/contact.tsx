@@ -5,8 +5,8 @@ import { DicebearAvatar } from "@/components/dicebear-avatar";
 import { HeroIcon } from "@/components/hero-icon";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import useAvatar from "@/lib/hooks/use-avatar";
 import type { Peer } from "@/type";
+import { AvatarGlow } from "../avatar-glow";
 
 export type ContactStatus = "none" | "connecting" | "success" | "failed";
 
@@ -28,7 +28,6 @@ export const ContactSection = ({
 	const { t } = useTranslation();
 
 	const seed = endpointId || "sumrandomseed";
-	const { uri } = useAvatar(seed);
 
 	const renderStatusIcon = () => {
 		if (status === "failed")
@@ -57,11 +56,24 @@ export const ContactSection = ({
 		return t("peers:status_connecting");
 	};
 
+	const title = () => {
+		if (status === "failed") return t("share:receiving_contact_error_title");
+		if (status === "success") return t("peers:contact_added");
+		return t("peers:adding_contact");
+	};
+
+	const message = () => {
+		if (status === "failed") return failureReason;
+		if (status === "success")
+			return peer && t("peers:added_to_contacts", { peer: peer.name });
+		return t("share:receiving_contact_description");
+	};
+
 	return (
 		<div className="mt-4 space-y-6">
 			<div>
 				<Drawer.Title className="mb-0 font-bold text-xl">
-					{t("peers:adding_contact")}
+					{title()}
 				</Drawer.Title>
 			</div>
 			<div className="flex flex-col items-center space-y-3">
@@ -73,12 +85,7 @@ export const ContactSection = ({
 						exit={{ opacity: 0.5, filter: "blur(4px)" }}
 					>
 						<div className="relative">
-							<img
-								src={uri || ""}
-								alt=""
-								aria-hidden
-								className="pointer-events-none absolute inset-0 -z-10 h-14 w-14 scale-250 opacity-10 blur-lg saturate-150"
-							/>
+							<AvatarGlow seed={seed} />
 							<DicebearAvatar seed={seed} className="h-14 w-14" />
 						</div>
 					</motion.div>
@@ -93,14 +100,10 @@ export const ContactSection = ({
 						<span>{statusText()}</span>
 					</motion.div>
 				</AnimatePresence>
-				{failureReason && status === "failed" && (
-					<span className="text-center text-muted">{failureReason}</span>
-				)}
-				{peer && status === "success" && (
-					<span className="text-center">
-						{t("peers:added_to_contacts", { peer: peer.name })}
-					</span>
-				)}
+				{/* If the message adds height, the button is clipped while the drawer grows. */}
+				<Drawer.Description className="min-h-10 text-center text-muted text-sm">
+					{message()}
+				</Drawer.Description>
 			</div>
 			<Button
 				className="w-full rounded-full bg-background hover:bg-background/60 active:scale-[0.97]"

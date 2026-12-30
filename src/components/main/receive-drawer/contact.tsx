@@ -11,6 +11,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { errorMessage } from "@/lib/errors";
 import { peerDisplayName } from "@/lib/utils/peer";
 import type { Peer } from "@/type";
+import { AvatarGlow } from "../avatar-glow";
 
 type ContactSectionProps = {
 	ticket: string | null;
@@ -45,6 +46,7 @@ export const ContactSection = ({
 	const [contact, setContact] = useState<Peer | null>(null);
 	const [failureReason, setFailureReason] = useState<string | null>(null);
 	const ranRef = useRef(false);
+	const seed = endpointId || "sumcontactendpointid";
 
 	const renderIndicator = () => {
 		if (state === "loading") return <Spinner />;
@@ -95,10 +97,8 @@ export const ContactSection = ({
 			</AnimatePresence>
 			<div className="flex justify-center">
 				<div className="relative">
-					<DicebearAvatar
-						seed={endpointId || "sumcontactendpointid"}
-						className="h-16 w-16"
-					/>
+					<AvatarGlow seed={seed} />
+					<DicebearAvatar seed={seed} className="h-16 w-16" />
 					<div className="absolute -right-1 -bottom-1 flex h-6 w-6 items-center justify-center rounded-full bg-background-popup">
 						<AnimatePresence initial={false} mode="popLayout">
 							<motion.div

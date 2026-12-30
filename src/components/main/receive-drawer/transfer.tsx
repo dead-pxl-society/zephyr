@@ -14,6 +14,21 @@ type InboundStatus = NonNullable<
 	ReturnType<typeof useInboundTransferByTicket>
 >["status"];
 
+const copy = {
+	progress: {
+		title: "share:receiving_transfer_title",
+		description: "share:receiving_transfer_description",
+	},
+	done: {
+		title: "notifications:transfer_complete_title",
+		description: "notifications:transfer_complete_body",
+	},
+	fail: {
+		title: "share:receiving_transfer_error_title",
+		description: "share:receiving_transfer_error_description",
+	},
+};
+
 const DONE_CLOSE_DELAY_MS = 950;
 const FAIL_CLOSE_DELAY_MS = 1600;
 
@@ -23,7 +38,7 @@ type TransferSectionProps = {
 };
 
 export const TransferSection = ({ ticket, onDone }: TransferSectionProps) => {
-	const { t } = useTranslation(["common", "share", "peers"]);
+	const { t } = useTranslation(["common", "share", "peers", "notifications"]);
 
 	const inbound = useInboundTransferByTicket(ticket);
 
@@ -40,6 +55,8 @@ export const TransferSection = ({ ticket, onDone }: TransferSectionProps) => {
 	const status = lastStatusRef.current;
 	const inProgress =
 		status === "connecting" || status === "receiving" || status === "exporting";
+	const { title, description } =
+		copy[status === "done" || status === "fail" ? status : "progress"];
 
 	useEffect(() => {
 		if (status !== "done" && status !== "fail") return;
@@ -55,10 +72,10 @@ export const TransferSection = ({ ticket, onDone }: TransferSectionProps) => {
 		<div className="mt-4 space-y-6">
 			<div className="space-y-1 pr-10">
 				<Drawer.Title className="mb-0 font-bold text-xl">
-					{t("share:receiving_transfer_title")}
+					{t(title)}
 				</Drawer.Title>
-				<Drawer.Description className="text-muted text-sm">
-					{t("share:receiving_transfer_description")}
+				<Drawer.Description className="min-h-15 text-muted text-sm">
+					{t(description)}
 				</Drawer.Description>
 			</div>
 			<motion.div

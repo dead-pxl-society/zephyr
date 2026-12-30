@@ -172,6 +172,8 @@ export const DynamicDrawer = forwardRef(
 									custom={viewKey}
 								>
 									<motion.div
+										// Without this, child margins stop collapsing when popLayout makes the view absolute, and it jumps.
+										className="flow-root"
 										initial={{
 											opacity: 0,
 											transform: "scale(0.92)",

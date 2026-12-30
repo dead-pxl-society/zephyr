@@ -16,6 +16,8 @@
 	"receive_dialog_description": "受信するには Zephyr または iroh のチケットを入力してください",
 	"receiving_transfer_title": "転送を受信中",
 	"receiving_transfer_description": "ファイルをダウンロードしています。このウィンドウは閉じても構いません。転送はそのまま続きます",
+	"receiving_transfer_error_title": "転送に失敗しました",
+	"receiving_transfer_error_description": "ファイルを受信できませんでした。もう一度お試しください。",
 	"receiving_contact_title": "連絡先を受信中",
 	"receiving_contact_description": "連絡先情報を交換するためにピアへ接続しています",
 	"received_contact_title": "連絡先を受信しました",

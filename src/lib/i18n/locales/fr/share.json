@@ -20,6 +20,8 @@
 	"receive_dialog_description": "Saisissez un ticket Zephyr ou iroh pour recevoir",
 	"receiving_transfer_title": "Réception du transfert",
 	"receiving_transfer_description": "Vos fichiers sont en cours de téléchargement. Vous pouvez fermer cette fenêtre, le transfert continuera",
+	"receiving_transfer_error_title": "Échec du transfert",
+	"receiving_transfer_error_description": "Vos fichiers n'ont pas pu être reçus. Veuillez réessayer.",
 	"receiving_contact_title": "Réception du contact",
 	"receiving_contact_description": "Tentative de connexion au pair pour échanger les coordonnées",
 	"received_contact_title": "Contact reçu",
