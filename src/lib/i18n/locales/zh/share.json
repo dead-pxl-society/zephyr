@@ -16,6 +16,8 @@
 	"receive_dialog_description": "请输入 Zephyr 或 iroh 凭据以接收",
 	"receiving_transfer_title": "正在接收传输",
 	"receiving_transfer_description": "文件正在下载。你可以关掉这个窗口，传输会继续进行",
+	"receiving_transfer_error_title": "传输失败",
+	"receiving_transfer_error_description": "无法接收你的文件。请重试。",
 	"receiving_contact_title": "正在接收联系人",
 	"receiving_contact_description": "正在连接对端以交换联系人信息",
 	"received_contact_title": "已收到联系人",

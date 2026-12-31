@@ -16,6 +16,8 @@
 	"receive_dialog_description": "받으려면 Zephyr 또는 iroh 티켓을 입력하세요",
 	"receiving_transfer_title": "전송 받는 중",
 	"receiving_transfer_description": "파일을 내려받고 있습니다. 이 창을 닫아도 전송은 계속됩니다",
+	"receiving_transfer_error_title": "전송 실패",
+	"receiving_transfer_error_description": "파일을 받지 못했습니다. 다시 시도해 주세요.",
 	"receiving_contact_title": "연락처 받는 중",
 	"receiving_contact_description": "연락처 정보를 주고받기 위해 피어에 연결하고 있습니다",
 	"received_contact_title": "연락처를 받았습니다",
