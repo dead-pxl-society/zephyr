@@ -7,11 +7,7 @@ use iroh_blobs::{
     api::{TempTag, blobs::ExportMode, blobs::ExportOptions},
     format::collection::Collection,
 };
-use iroh_gossip::{
-    TopicId,
-    api::{Event, GossipReceiver, GossipSender},
-    net::Gossip,
-};
+use iroh_gossip::{Event, Gossip, GossipReceiver, GossipSender, TopicId};
 use n0_future::StreamExt;
 use surrealdb::{Surreal, engine::local::Db};
 use tauri::{Emitter, Manager};

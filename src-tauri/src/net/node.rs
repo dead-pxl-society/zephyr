@@ -27,7 +27,7 @@ use iroh_blobs::{
     store::{fs::FsStore, mem::MemStore},
     ticket::BlobTicket,
 };
-use iroh_gossip::net::{GOSSIP_ALPN, Gossip};
+use iroh_gossip::{ALPN as GOSSIP_ALPN, Gossip};
 use iroh_mdns_address_lookup::{DiscoveryEvent, MdnsAddressLookup};
 use iroh_util::connection_pool::{ConnectionPool, Options as PoolOptions};
 use n0_future::StreamExt;
@@ -187,11 +187,9 @@ impl Node {
         let event_sender = EventSender::new(senders.provide, event_mask);
         let blobs = BlobsProtocol::new(&store, Some(event_sender));
 
-        let pool_opts = PoolOptions {
-            idle_timeout: Duration::from_secs(30),
-            connect_timeout: Duration::from_secs(10),
-            ..Default::default()
-        };
+        let mut pool_opts = PoolOptions::default();
+        pool_opts.idle_timeout = Duration::from_secs(30);
+        pool_opts.connect_timeout = Duration::from_secs(10);
         let identity_pool = ConnectionPool::new(endpoint.clone(), INFO_ALPN, pool_opts.clone());
         let device_pool = ConnectionPool::new(endpoint.clone(), DEVICE_ALPN, pool_opts.clone());
         let blobs_pool = ConnectionPool::new(endpoint.clone(), BLOBS_ALPN, pool_opts.clone());
