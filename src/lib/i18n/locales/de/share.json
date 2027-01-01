@@ -18,6 +18,8 @@
 	"receive_dialog_description": "Gib ein Zephyr- oder iroh-Ticket ein, um zu empfangen",
 	"receiving_transfer_title": "Übertragung wird empfangen",
 	"receiving_transfer_description": "Deine Dateien werden heruntergeladen. Du kannst dieses Fenster schließen, die Übertragung läuft weiter",
+	"receiving_transfer_error_title": "Übertragung fehlgeschlagen",
+	"receiving_transfer_error_description": "Deine Dateien konnten nicht empfangen werden. Bitte versuche es erneut.",
 	"receiving_contact_title": "Kontakt wird empfangen",
 	"receiving_contact_description": "Verbindung zum Peer wird aufgebaut, um Kontaktdaten auszutauschen",
 	"received_contact_title": "Kontakt empfangen",

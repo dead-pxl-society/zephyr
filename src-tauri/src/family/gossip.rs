@@ -1,3 +1,5 @@
+use std::time::{Duration, Instant};
+
 use chacha20poly1305::{
     XChaCha20Poly1305, XNonce,
     aead::{Aead, Generate, KeyInit},
@@ -73,10 +75,43 @@ pub fn next_stamp(last_stamp: Option<u64>) -> u64 {
     }
 }
 
+/// Stamps come from each device's wall clock, so they only order copies made close
+/// together. Past this window, an incoming copy is the newest whatever its stamp says.
+pub const CLIPBOARD_RACE_WINDOW: Duration = Duration::from_secs(5);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ClipboardMark {
+    pub content_id: u128,
+    pub stamp: u64,
+    /// Monotonic: a wall-clock step after wake must not age it.
+    pub at: Instant,
+}
+
+impl ClipboardMark {
+    pub fn new(content_id: u128, stamp: u64) -> Self {
+        Self {
+            content_id,
+            stamp,
+            at: Instant::now(),
+        }
+    }
+}
+
+pub fn is_stale(last: Option<&ClipboardMark>, stamp: u64, now: Instant) -> bool {
+    last.is_some_and(|last| {
+        stamp <= last.stamp && now.saturating_duration_since(last.at) < CLIPBOARD_RACE_WINDOW
+    })
+}
+
 /// Whether incoming clipboard content should replace what we hold.
-pub fn should_apply(last: Option<(u128, u64)>, hash: u128, stamp: u64) -> bool {
+pub fn should_apply(
+    last: Option<ClipboardMark>,
+    content_id: u128,
+    stamp: u64,
+    now: Instant,
+) -> bool {
     match last {
-        Some((last_hash, last_stamp)) => hash != last_hash && stamp > last_stamp,
+        Some(last) => content_id != last.content_id && !is_stale(Some(&last), stamp, now),
         None => true,
     }
 }
@@ -565,32 +600,58 @@ mod tests {
         assert_ne!(seal(), seal());
     }
 
+    fn mark(content_id: u128, stamp: u64) -> ClipboardMark {
+        ClipboardMark::new(content_id, stamp)
+    }
+
     #[test]
     fn identical_content_is_never_reapplied() {
-        let last = Some((42, 1000));
+        let last = mark(42, 1000);
+        let later = last.at + CLIPBOARD_RACE_WINDOW * 10;
 
-        assert!(!should_apply(last, 42, 1001));
-        assert!(!should_apply(last, 42, 9999));
+        assert!(!should_apply(Some(last), 42, 1001, last.at));
+        assert!(!should_apply(Some(last), 42, 9999, later));
+        assert!(!should_apply(Some(last), 42, 1, later));
     }
 
     #[test]
-    fn stale_content_loses_to_newer() {
-        let last = Some((42, 1000));
+    fn stamps_decide_a_race() {
+        let last = mark(42, 1000);
+        let now = last.at + CLIPBOARD_RACE_WINDOW / 2;
 
-        assert!(!should_apply(last, 7, 999));
-        assert!(!should_apply(last, 7, 1000));
-        assert!(should_apply(last, 7, 1001));
-        assert!(should_apply(None, 7, 0));
+        assert!(!should_apply(Some(last), 7, 999, now));
+        assert!(!should_apply(Some(last), 7, 1000, now));
+        assert!(should_apply(Some(last), 7, 1001, now));
+        assert!(should_apply(None, 7, 0, now));
     }
 
     #[test]
-    fn lagging_clock_still_converges() {
+    fn peer_with_lagging_clock_is_not_ignored() {
+        let last = mark(42, now_ms());
+        let behind = now_ms() - 300_000;
+
+        assert!(is_stale(Some(&last), behind, last.at));
+        assert!(!is_stale(
+            Some(&last),
+            behind,
+            last.at + CLIPBOARD_RACE_WINDOW
+        ));
+        assert!(should_apply(
+            Some(last),
+            7,
+            behind,
+            last.at + CLIPBOARD_RACE_WINDOW
+        ));
+    }
+
+    #[test]
+    fn lagging_clock_still_wins_after_hearing_a_peer() {
         let peer_stamp = now_ms() + 300_000;
-        let last = Some((42u128, peer_stamp));
+        let last = mark(42, peer_stamp);
 
         let ours = next_stamp(Some(peer_stamp));
         assert!(ours > peer_stamp);
-        assert!(should_apply(last, 7, ours));
+        assert!(should_apply(Some(last), 7, ours, last.at));
     }
 
     #[test]

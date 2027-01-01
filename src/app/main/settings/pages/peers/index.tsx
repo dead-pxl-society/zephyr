@@ -103,7 +103,7 @@ export const PeersSettingsPage = () => {
 	}, [clipboardMaxMb]);
 
 	return (
-		<div className="flex h-full w-full justify-center">
+		<div className="flex h-full w-full justify-center pb-8">
 			<Section>
 				<SectionTitle>{t("navigation:devices")}</SectionTitle>
 				<Setting asButton onClick={() => navigate("/settings/peers/blocked")}>
@@ -185,6 +185,7 @@ export const PeersSettingsPage = () => {
 						</SettingsAction>
 					</Setting>
 				</div>
+				<SectionDivider />
 				<SectionTitle className="mt-8 text-xl">
 					{t("settings:contacts_section")}
 				</SectionTitle>

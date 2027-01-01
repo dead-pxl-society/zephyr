@@ -189,7 +189,7 @@ pub enum Error {
     Timeout(#[from] tokio::time::error::Elapsed),
 
     #[error(transparent)]
-    GossipApi(#[from] Box<iroh_gossip::api::ApiError>),
+    GossipApi(#[from] Box<iroh_gossip::Error>),
 
     #[error(transparent)]
     BlobsRequest(#[from] Box<iroh_blobs::api::RequestError>),
@@ -210,8 +210,8 @@ impl From<iroh_blobs::api::ExportBaoError> for Error {
     }
 }
 
-impl From<iroh_gossip::api::ApiError> for Error {
-    fn from(err: iroh_gossip::api::ApiError) -> Self {
+impl From<iroh_gossip::Error> for Error {
+    fn from(err: iroh_gossip::Error) -> Self {
         Error::GossipApi(Box::new(err))
     }
 }

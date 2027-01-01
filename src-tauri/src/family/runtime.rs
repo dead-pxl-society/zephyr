@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{sync::Arc, time::Instant};
 
 use dashmap::DashMap;
 use iroh::{Endpoint, PublicKey, address_lookup::memory::MemoryLookup};
@@ -7,11 +7,7 @@ use iroh_blobs::{
     api::{TempTag, blobs::ExportMode, blobs::ExportOptions},
     format::collection::Collection,
 };
-use iroh_gossip::{
-    TopicId,
-    api::{Event, GossipReceiver, GossipSender},
-    net::Gossip,
-};
+use iroh_gossip::{Event, Gossip, GossipReceiver, GossipSender, TopicId};
 use n0_future::StreamExt;
 use surrealdb::{Surreal, engine::local::Db};
 use tauri::{Emitter, Manager};
@@ -36,8 +32,9 @@ use crate::{
         AdoptContext, Evaluation, apply_state, contacts, evaluate_roster, family_topic,
         generate_secret,
         gossip::{
-            ClipboardBody, FamilyGossip, GossipPayload, Sealed, next_stamp, open_clipboard,
-            open_config, open_contacts, seal_clipboard, seal_config, seal_contacts, should_apply,
+            ClipboardBody, ClipboardMark, FamilyGossip, GossipPayload, Sealed, is_stale,
+            next_stamp, open_clipboard, open_config, open_contacts, seal_clipboard, seal_config,
+            seal_contacts, should_apply,
         },
         now_ms,
         roster::{RosterDoc, SignedRoster},
@@ -507,7 +504,7 @@ impl FamilyRuntime {
             && let Some(id) = clip_content_id(paths)
             && app_state
                 .last_clipboard()
-                .is_some_and(|(last_id, _)| last_id == id)
+                .is_some_and(|last| last.content_id == id)
         {
             return;
         }
@@ -523,11 +520,11 @@ impl FamilyRuntime {
 
         let content_id = body.content_id();
         let last = app_state.last_clipboard();
-        if last.is_some_and(|(last_id, _)| last_id == content_id) {
+        if last.is_some_and(|last| last.content_id == content_id) {
             return;
         }
 
-        let stamp = next_stamp(last.map(|(_, last_stamp)| last_stamp));
+        let stamp = next_stamp(last.map(|last| last.stamp));
 
         let handle = self.topic.lock().await;
         let Some(handle) = handle.as_ref() else {
@@ -542,7 +539,7 @@ impl FamilyRuntime {
             }
         };
 
-        app_state.set_last_clipboard(Some((content_id, stamp)));
+        app_state.set_last_clipboard(Some(ClipboardMark::new(content_id, stamp)));
         self.broadcast_on(&handle.sender, &handle.topic_id, payload)
             .await;
     }
@@ -760,7 +757,7 @@ impl FamilyRuntime {
         }
 
         let last = app_state.last_clipboard();
-        if last.is_some_and(|(_, last_stamp)| stamp <= last_stamp) {
+        if is_stale(last.as_ref(), stamp, Instant::now()) {
             return;
         }
 
@@ -773,14 +770,19 @@ impl FamilyRuntime {
         };
 
         let content_id = body.content_id();
-        if !should_apply(last, content_id, stamp) {
+        if !should_apply(last, content_id, stamp, Instant::now()) {
             return;
         }
 
+        // Keep the highest stamp, so our next copy still outranks every copy we have seen.
+        let kept_stamp = last.map_or(stamp, |last| last.stamp.max(stamp));
+
         if let ClipboardBody::Text(text) = body {
-            app_state.set_last_clipboard(Some((content_id, stamp)));
-            if !app_state.write_clipboard(ClipboardWrite::Text(text)) {
-                app_state.set_last_clipboard(None);
+            let mark = ClipboardMark::new(content_id, kept_stamp);
+            if app_state.try_replace_last_clipboard(last, Some(mark))
+                && !app_state.write_clipboard(ClipboardWrite::Text(text))
+            {
+                app_state.try_replace_last_clipboard(Some(mark), last);
             }
             return;
         }
@@ -799,13 +801,14 @@ impl FamilyRuntime {
 
         // Only claim the slot if nothing newer landed during the fetch, or we would
         // overwrite the user's fresher copy with content that is already stale.
-        if !app_state.try_replace_last_clipboard(last, Some((content_id, stamp))) {
+        let mark = ClipboardMark::new(content_id, kept_stamp);
+        if !app_state.try_replace_last_clipboard(last, Some(mark)) {
             eprintln!("[clipboard] superseded during fetch, discarding");
             return;
         }
 
         if !app_state.write_clipboard(write) {
-            app_state.try_replace_last_clipboard(Some((content_id, stamp)), last);
+            app_state.try_replace_last_clipboard(Some(mark), last);
         }
     }
 
